@@ -808,6 +808,34 @@ function CaixaDeVales() {
 }
 
 /** Homepage band: "Presente que dura verões" + the gift box. */
+/**
+ * The same gift box at the top of /vale-presente (user 2026-12-05: "adiciona o presente lá
+ * na aba do vale-presente"). All year — a gift box fits a gift-card page — with the string of
+ * lights and the Christmas wording only in December.
+ */
+export function PresenteNoVale() {
+  const natal = useNatal();
+  return (
+    <section className="relative overflow-hidden border-b border-line bg-canvas-deep">
+      {natal ? (
+        <div className="absolute inset-x-0 top-0">
+          <Varal y0={2} />
+        </div>
+      ) : null}
+      <div className="mx-auto grid max-w-6xl items-center gap-6 px-6 py-12 md:grid-cols-[1.1fr_1fr] md:py-14">
+        <div className="grid gap-3 pt-2">
+          {natal ? <span className="text-xs font-semibold uppercase tracking-[0.08em] text-[#b8322b]">Vale-presente de Natal</span> : null}
+          <h2 className="font-serif text-3xl font-medium tracking-tight text-ink md:text-4xl">{natal ? "Abra o presente de Natal" : "Abra o presente"}</h2>
+          <p className="max-w-[44ch] text-ink-soft">
+            Os vales saem de dentro da caixa. Toque no valor que quiser e ele vai direto para o carrinho. O código chega na hora do pagamento, pronto para mandar no WhatsApp.
+          </p>
+        </div>
+        <CaixaDeVales />
+      </div>
+    </section>
+  );
+}
+
 export function PresenteDeNatal() {
   if (!useNatal()) return null;
   return (

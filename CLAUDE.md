@@ -1007,3 +1007,5 @@ User: "o site ficou lento". Measured with CDP `Performance.getMetrics` (TaskDura
 - The hero canvas (stars + shooting star) draws at ~30 fps and only while on screen.
 - AutoScrollRow measures on resize/new children only and drifts only while visible.
 Result (local prod build): homepage desktop 47%→17%, phone 19→59 fps; /boho 29%→9%; product page 17%→2%. When adding seasonal decoration: group repeated twinkles, never animate filters, keep many small animated things out of one big SVG.
+
+- 2026-12-05: `/vale-presente` got the gift box too (`PresenteNoVale` in components/natal.tsx, right under the header): all year, with the string of lights and "de Natal" wording only in December. FinalDeNatal hides its "Dar um vale-presente" button on that page.

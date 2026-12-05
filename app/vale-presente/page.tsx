@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ComprarVale } from "@/components/comprar-vale";
+import { PresenteNoVale } from "@/components/natal";
 import { PageHeader } from "@/components/page-header";
 import { getContent } from "@/lib/content-store";
 import { PRAZO_PRODUCAO_DIAS_UTEIS } from "@/lib/offer";
@@ -32,6 +33,7 @@ export default async function ValePresentePage() {
         titulo="Vale-presente"
         resumo="Não sabe qual cadeira escolher para alguém? Dê um vale: a pessoa escolhe o modelo, as cores e o nome trançado."
       />
+      <PresenteNoVale />
       <section className="mx-auto grid max-w-6xl gap-10 px-6 py-14 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <ComprarVale />
         <div>

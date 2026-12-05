@@ -331,12 +331,14 @@ export function FinalDeNatal() {
             <div className="flex justify-center md:justify-start">
               <Relogio />
             </div>
-            <Link
-              href="/vale-presente"
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#f6d27f] to-[#e2ab48] px-6 py-3 text-sm font-bold text-[#3a2408] shadow-[0_10px_24px_-10px_rgba(242,196,109,.8)]"
-            >
-              Dar um vale-presente
-            </Link>
+            {caminho === "/vale-presente" ? null : (
+              <Link
+                href="/vale-presente"
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#f6d27f] to-[#e2ab48] px-6 py-3 text-sm font-bold text-[#3a2408] shadow-[0_10px_24px_-10px_rgba(242,196,109,.8)]"
+              >
+                Dar um vale-presente
+              </Link>
+            )}
           </div>
         </div>
       </section>
