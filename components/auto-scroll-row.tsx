@@ -42,14 +42,25 @@ export function AutoScrollRow({
     let ultimo = performance.now();
     let pausadoAte = 0;
     let pos = el.scrollLeft; // float — scrollLeft itself rounds sub-pixel steps away
+    // Measured once and again only on resize / new children (2026-12-05, speed pass): reading
+    // offsetLeft/scrollWidth every frame forced a full layout 60 times a second.
+    let volta = 0;
+    let rola = false;
+    const medir = () => {
+      const inicioCopia = el.querySelector<HTMLElement>("[data-loop-start]");
+      const primeiro = el.firstElementChild as HTMLElement | null;
+      volta = inicioCopia && primeiro ? inicioCopia.offsetLeft - primeiro.offsetLeft : 0;
+      rola = el.scrollWidth > el.clientWidth + 4 && volta > 0;
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    const mo = new MutationObserver(medir);
+    mo.observe(el, { childList: true });
 
     const passo = (t: number) => {
       const dt = Math.min(0.1, (t - ultimo) / 1000);
       ultimo = t;
-      const inicioCopia = el.querySelector<HTMLElement>("[data-loop-start]");
-      const primeiro = el.firstElementChild as HTMLElement | null;
-      const volta = inicioCopia && primeiro ? inicioCopia.offsetLeft - primeiro.offsetLeft : 0;
-      const rola = el.scrollWidth > el.clientWidth + 4 && volta > 0;
       if (rola && t > pausadoAte && !document.hidden) {
         pos += VELOCIDADE * dt;
         if (pos >= volta) pos -= volta;
@@ -64,6 +75,18 @@ export function AutoScrollRow({
       raf = requestAnimationFrame(passo);
     };
 
+    // Only drifts while the row is on screen.
+    const io = new IntersectionObserver(([e]) => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (e?.isIntersecting) {
+        ultimo = performance.now();
+        pos = el.scrollLeft;
+        raf = requestAnimationFrame(passo);
+      }
+    });
+    io.observe(el);
+
     const pausar = () => {
       pausadoAte = performance.now() + PAUSA_MS;
     };
@@ -73,9 +96,11 @@ export function AutoScrollRow({
     el.addEventListener("touchstart", pausar, { passive: true });
     el.addEventListener("touchmove", pausar, { passive: true });
     el.addEventListener("wheel", pausar, { passive: true });
-    raf = requestAnimationFrame(passo);
     return () => {
       cancelAnimationFrame(raf);
+      io.disconnect();
+      ro.disconnect();
+      mo.disconnect();
       el.removeEventListener("pointerdown", pausar);
       el.removeEventListener("touchstart", pausar);
       el.removeEventListener("touchmove", pausar);

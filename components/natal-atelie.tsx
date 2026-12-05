@@ -55,6 +55,13 @@ function estrelaDeNo(r: number) {
   return `<g><circle r="${r * 3}" fill="url(#at-halo)" class="natal-fada"/><path d="${d}" fill="#f2c46d" stroke="#a8741f" stroke-width="1.4" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff3cf" stroke-width="1" stroke-dasharray="2 3" opacity=".8" transform="scale(.78)"/><circle r="${r * 0.18}" fill="#fff5d6"/></g>`;
 }
 
+/** SVG strings in `k % n` buckets, each bucket one twinkle animation (one animation per bulb was too slow). */
+function grupos(itens: string[], n = 4, ciclo = 2.8) {
+  const b: string[][] = Array.from({ length: n }, () => []);
+  itens.forEach((it, k) => b[k % n].push(it));
+  return b.map((g, i) => `<g class="natal-fada" style="animation-delay:-${((i * ciclo) / n).toFixed(2)}s">${g.join("")}</g>`).join("");
+}
+
 /** Item hanging on a twine from (x, y), dropping in and then swinging. */
 function pendurado(x: number, y: number, fio: number, j: number, dentro: string) {
   return `<g class="atelie-cai" style="animation-delay:${(0.5 + j * 0.1).toFixed(2)}s"><g class="atelie-balanca" style="transform-origin:${x}px ${y}px;animation-delay:-${(j * 0.7).toFixed(1)}s"><line x1="${x}" y1="${y}" x2="${x}" y2="${y + fio}" stroke="#a5814f" stroke-width="1.2"/><g transform="translate(${x} ${y + fio})">${dentro}</g></g></g>`;
@@ -65,9 +72,12 @@ function cenaCabecalho(W: number, H: number) {
   let o = `${DEFS}<rect width="${W}" height="${H}" fill="url(#at-tabua)" opacity=".55"/><ellipse cx="${W * 0.72}" cy="0" rx="${W * 0.55}" ry="${H * 1.1}" fill="url(#at-lampada)"/>`;
   o += `<rect x="-5" y="4" width="${W + 10}" height="22" fill="url(#at-viga)"/><rect x="-5" y="26" width="${W + 10}" height="4" fill="#000" opacity=".25"/>`;
   for (let i = 0; i < W; i += 90) o += `<path d="M${i} 10 q30 3 60 0" stroke="#6f4627" stroke-width=".8" fill="none" opacity=".7"/>`;
-  let k = 0;
-  for (let x = 14; x < W; x += estreito ? 28 : 34, k++)
-    o += `<path d="M${x} 28 v6" stroke="#3d3a2e"/><circle class="natal-fada" style="animation-delay:-${((k * 0.43) % 2.8).toFixed(2)}s" cx="${x}" cy="38" r="12" fill="url(#at-luz)"/>`;
+  const luzes: string[] = [];
+  for (let x = 14; x < W; x += estreito ? 28 : 34) {
+    o += `<path d="M${x} 28 v6" stroke="#3d3a2e"/>`;
+    luzes.push(`<circle cx="${x}" cy="38" r="12" fill="url(#at-luz)"/>`);
+  }
+  o += grupos(luzes);
   const passo = estreito ? 64 : 92;
   let j = 0;
   for (let x = passo * 0.55; x < W - 10; x += passo, j++) {
@@ -110,12 +120,14 @@ function cenaArvore(W: number, H: number) {
   o += `<path d="${fio}" fill="none" stroke="#3d3a2e" stroke-width="1"/>`;
   let s = 7;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const luzes: string[] = [];
   for (let i = 0; i < 26; i++) {
     const r = 1 + Math.floor(rnd() * (filas - 1)),
       y = topo + ch * (r + 0.4) + rnd() * 10,
       w = ((r + 1) * (cw + 10)) / 2;
-    o += `<circle class="natal-fada" style="animation-delay:-${(rnd() * 2.8).toFixed(2)}s" cx="${(cx + (rnd() * 2 - 1) * w).toFixed(1)}" cy="${y.toFixed(1)}" r="${estreito ? 6 : 8}" fill="url(#at-luz)"/>`;
+    luzes.push(`<circle cx="${(cx + (rnd() * 2 - 1) * w).toFixed(1)}" cy="${y.toFixed(1)}" r="${estreito ? 6 : 8}" fill="url(#at-luz)"/>`);
   }
+  o += grupos(luzes);
   if (!estreito) {
     o += `<g transform="translate(${cx + (filas * (cw + 10)) / 2 + 40} ${bancada - 70})">${tassel(...FIOS[0], 1.1)}</g><g transform="translate(${cx + (filas * (cw + 10)) / 2 + 80} ${bancada - 60}) rotate(-8)">${tassel(...FIOS[1])}</g>`;
     o += `<g transform="translate(${cx - (filas * (cw + 10)) / 2 - 70} ${bancada - 6})"><path d="M0 0 L38 -18 M6 0 L40 -10" stroke="#9aa3a8" stroke-width="3" stroke-linecap="round"/><circle cx="-4" cy="2" r="7" fill="none" stroke="#c23a2c" stroke-width="3"/><circle cx="6" cy="6" r="7" fill="none" stroke="#c23a2c" stroke-width="3"/></g>`;
@@ -173,7 +185,7 @@ function Desenho({ desenhar, className = "" }: { desenhar: (w: number, h: number
 }
 
 /** Warm dust drifting up in the lamp light. Parent must be `relative overflow-hidden`. */
-function Poeira({ quantos = 26 }: { quantos?: number }) {
+function Poeira({ quantos = 14 }: { quantos?: number }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       {Array.from({ length: quantos }, (_, k) => (
@@ -307,7 +319,7 @@ export function FinalDeNatal() {
     <>
       <section aria-label="Natal no ateliê" className="atelie-noite relative overflow-hidden text-[#fbf1dc]">
         <Desenho desenhar={cenaArvore} />
-        <Poeira quantos={30} />
+        <Poeira quantos={16} />
         <div className="relative mx-auto grid min-h-[720px] max-w-6xl items-end px-6 pb-10 md:min-h-[440px] md:grid-cols-2 md:items-center md:py-14">
           <div className="text-center md:col-start-2 md:text-left">
             <h2 className="font-serif text-4xl font-medium leading-tight tracking-tight md:text-5xl">

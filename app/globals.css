@@ -172,8 +172,9 @@ html {
 /* ---------- Christmas (components/natal.tsx, 1–25 December, lib/natal.ts) ----------
    Seasonal red/green/gold are raw hex on purpose, like WeavePattern: they only
    exist in these decorations, never in the site chrome. */
-.natal-lampada { animation: natal-piscar 2.6s ease-in-out infinite; }
-.natal-fada { animation: natal-fada 3.2s ease-in-out infinite; }
+.natal-lampada { animation: natal-piscar 2.6s steps(6, jump-none) infinite; }
+.natal-fada { animation: natal-fada 3.2s steps(7, jump-none) infinite; }
+/* Bulbs blink in steps (a few repaints a second, like real fairy lights) instead of 60 smooth frames — 2026-12-05 speed pass. */
 @keyframes natal-fada { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @keyframes natal-piscar { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 .natal-pend { animation: natal-pendulo 3.4s ease-in-out infinite; transform-box: view-box; }
@@ -241,6 +242,9 @@ html {
   .natal-floco { display: none; }
   .natal-caixa .tampa, .natal-vale { transition: none; }
 }
+
+/* Looping animations out of view are paused (components/pausa-fora-da-tela.tsx). */
+[data-parado], [data-parado] *, [data-parado]::before, [data-parado]::after, [data-parado] *::before, [data-parado] *::after { animation-play-state: paused !important; }
 
 /* ---------- Christmas on the inner pages: "Ateliê de Natal" (components/natal-atelie.tsx, 2026-12-05) ----------
    Inside the atelier at night: wood, lamp light, tassels and spools. Raw hex on purpose, like the block above. */

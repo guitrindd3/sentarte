@@ -45,6 +45,21 @@ export function useNatal() {
 }
 
 const CORES = ["#d9473b", "#e7b84a", "#3f9a5a", "#fff1c9"];
+
+/**
+ * Twinkling in a few groups instead of one CSS animation per bulb (2026-12-05: ~700
+ * separate animations made the homepage use 90%+ CPU while idle). Items go to bucket
+ * `k % n`; each bucket blinks out of step with the others, so it still looks random.
+ */
+function emGrupos(itens: { k: number; el: ReactNode }[], classe: string, n = 4, ciclo = 2.6) {
+  const grupos: ReactNode[][] = Array.from({ length: n }, () => []);
+  for (const it of itens) grupos[it.k % n].push(it.el);
+  return grupos.map((g, i) => (
+    <g key={`grupo${i}`} className={classe} style={{ animationDelay: `-${((i * ciclo) / n).toFixed(2)}s` }}>
+      {g}
+    </g>
+  ));
+}
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 function useLargura<T extends HTMLElement | SVGSVGElement>() {
@@ -86,31 +101,22 @@ export function Varal({
       flecha = 6;
     let d = `M0 ${y0}`;
     for (let i = 0; i < n; i++) d += ` Q${r1(passo * i + passo / 2)} ${y0 + flecha * 2} ${r1(passo * (i + 1))} ${y0}`;
-    const lampadas: ReactNode[] = [];
+    const lampadas: { k: number; el: ReactNode }[] = [];
     let k = 0;
     for (let i = 0; i < n; i++)
       for (let j = 1; j < pv; j++) {
         const t = j / pv,
           x = passo * i + passo * t,
           y = y0 + 4 * flecha * t * (1 - t);
-        const cor = CORES[k % CORES.length],
-          atraso = `-${((k * 0.37) % 2.6).toFixed(2)}s`;
-        lampadas.push(
-          <g key={k}>
-            <rect x={r1(x - 1.4)} y={r1(y)} width={2.8} height={3} fill="#6b5a44" />
-            <ellipse
-              className="natal-lampada"
-              style={{ animationDelay: atraso, filter: "blur(2px)" }}
-              cx={r1(x)}
-              cy={r1(y + 3 + 3.6 * z)}
-              rx={r1(5 * z)}
-              ry={r1(6 * z)}
-              fill={cor}
-              opacity={0.45}
-            />
-            <ellipse
-              className="natal-lampada"
-              style={{ animationDelay: atraso }}
+        const cor = CORES[k % CORES.length];
+        // the soft halo is a plain translucent ellipse: an animated blur filter per bulb was very slow
+        lampadas.push({
+          k,
+          el: (
+            <g key={k}>
+              <rect x={r1(x - 1.4)} y={r1(y)} width={2.8} height={3} fill="#6b5a44" />
+              <ellipse cx={r1(x)} cy={r1(y + 3 + 3.6 * z)} rx={r1(5.5 * z)} ry={r1(6.5 * z)} fill={cor} opacity={0.22} />
+              <ellipse
               cx={r1(x)}
               cy={r1(y + 3 + 3.6 * z)}
               rx={r1(2.7 * z)}
@@ -119,14 +125,15 @@ export function Varal({
               stroke="rgba(60,40,20,.35)"
               strokeWidth={0.5}
             />
-          </g>,
-        );
+            </g>
+          ),
+        });
         k++;
       }
     conteudo = (
       <>
         <path d={d} fill="none" stroke={corda} strokeWidth={1.6} strokeDasharray="3 1.4" />
-        {lampadas}
+        {emGrupos(lampadas, "natal-lampada")}
       </>
     );
   }
@@ -308,21 +315,14 @@ function Guirlanda() {
         }
         k++;
       }
+    const bolinhas: { k: number; el: ReactNode }[] = [];
+    let b = 0;
     for (let i = 0; i < n; i++)
       for (const t of [0.25, 0.5, 0.75]) {
         const p = curva(i, t);
-        partes.push(
-          <circle
-            key={`m${i}${t}`}
-            className="natal-lampada"
-            style={{ animationDelay: `-${r1((i + t) * 1.3)}s` }}
-            cx={r1(p.x)}
-            cy={r1(p.y + 3)}
-            r={2.6}
-            fill={t === 0.5 ? "#b8322b" : "#d9a441"}
-          />,
-        );
+        bolinhas.push({ k: b++, el: <circle key={`m${i}${t}`} cx={r1(p.x)} cy={r1(p.y + 3)} r={2.6} fill={t === 0.5 ? "#b8322b" : "#d9a441"} /> });
       }
+    partes.push(...emGrupos(bolinhas, "natal-lampada", 3));
   }
   return (
     <svg
@@ -418,10 +418,21 @@ function Brilhos() {
       }
       ctx.globalAlpha = 1;
     };
+    // ~30 frames a second and only while the hero is on screen (2026-12-05 speed pass)
+    let visivel = true,
+      ultimoQuadro = 0;
+    const io = new IntersectionObserver(([e]) => (visivel = !!e?.isIntersecting));
+    io.observe(cv);
     const passo = (t: number) => {
+      if (!visivel || t - ultimoQuadro < 32) {
+        raf = requestAnimationFrame(passo);
+        return;
+      }
+      const passos = ultimoQuadro ? Math.min(4, (t - ultimoQuadro) / 16.7) : 1;
+      ultimoQuadro = t;
       if (!document.hidden) {
         for (const p of pts) {
-          p.y += p.v;
+          p.y += p.v * passos;
           if (p.y > H + 10) Object.assign(p, novo(false));
         }
         proxima -= t - (antes || t);
@@ -445,6 +456,7 @@ function Brilhos() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      io.disconnect();
     };
   }, []);
   return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />;
@@ -516,22 +528,24 @@ function VaralQuente() {
     };
     let fio = `M0 ${y0}`;
     for (let i = 0; i < n; i++) fio += ` Q${r1(passo * i + passo / 2)} ${y0 + flecha * 2} ${r1(passo * (i + 1))} ${y0}`;
-    const luzes: ReactNode[] = [];
+    const luzes: { k: number; el: ReactNode }[] = [];
     const espaco = w > 700 ? 28 : 22;
     let k = 0;
     for (let x = espaco / 2; x < w; x += espaco, k++) {
       const t = (x % passo) / passo;
       if (t < 0.06 || t > 0.94) continue; // keep the hooks clear
       const y = yEm(x) + 2.5,
-        cor = LUZ_QUENTE[k % LUZ_QUENTE.length],
-        atraso = `-${((k * 0.53) % 3.2).toFixed(2)}s`;
-      luzes.push(
-        <g key={k} className="natal-fada" style={{ animationDelay: atraso }}>
-          <circle cx={r1(x)} cy={r1(y)} r={11} fill="url(#natal-brilho)" />
-          <circle cx={r1(x)} cy={r1(y)} r={3.2} fill={cor} stroke="rgba(120,80,20,.35)" strokeWidth={0.5} />
-          <circle cx={r1(x - 0.7)} cy={r1(y - 0.7)} r={0.8} fill="#fff" opacity={0.9} />
-        </g>,
-      );
+        cor = LUZ_QUENTE[k % LUZ_QUENTE.length];
+      luzes.push({
+        k,
+        el: (
+          <g key={k}>
+            <circle cx={r1(x)} cy={r1(y)} r={11} fill="url(#natal-brilho)" />
+            <circle cx={r1(x)} cy={r1(y)} r={3.2} fill={cor} stroke="rgba(120,80,20,.35)" strokeWidth={0.5} />
+            <circle cx={r1(x - 0.7)} cy={r1(y - 0.7)} r={0.8} fill="#fff" opacity={0.9} />
+          </g>
+        ),
+      });
     }
     const ganchos: ReactNode[] = [];
     for (let i = 0; i <= n; i++) {
@@ -556,7 +570,7 @@ function VaralQuente() {
         </defs>
         <path d={fio} fill="none" stroke="#4f5f3c" strokeWidth={1.3} />
         <path d={fio} fill="none" stroke="#7d8c5f" strokeWidth={0.6} strokeDasharray="2 3" />
-        {luzes}
+        {emGrupos(luzes, "natal-fada", 4, 3.2)}
         {ganchos}
       </>
     );
@@ -833,9 +847,11 @@ function ArvoreDeCorda() {
       <rect x="70" y="158" width="10" height="18" fill="#8a6b45" />
       <path d={linha} fill="none" stroke="#b89a6a" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
       <path d={linha} fill="none" stroke="#7d5f3b" strokeWidth={5} strokeDasharray="1.6 3.2" strokeLinejoin="round" />
-      {pts.map(([x, y], i) => (
-        <circle key={i} className="natal-lampada" style={{ animationDelay: `-${(i * 0.45).toFixed(2)}s` }} cx={r1(x)} cy={y + 4} r={3.6} fill={CORES[i % 3]} />
-      ))}
+      {emGrupos(
+        pts.map(([x, y], i) => ({ k: i, el: <circle key={i} cx={r1(x)} cy={y + 4} r={3.6} fill={CORES[i % 3]} /> })),
+        "natal-lampada",
+        3,
+      )}
       {[
         [60, 62],
         [90, 80],

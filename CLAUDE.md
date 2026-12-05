@@ -998,3 +998,12 @@ User: "quero deixar mais natalino inclusive nas outras páginas da loja". After 
 - `FinalDeNatal` (layout, before SiteFooter, not on `/` or /admin): tree of stacked spools on the workbench + live countdown to 25/12 00:00 Brasília + vale-presente button, then a kraft band with a tassel garland ("Boas festas do ateliê").
 - `ChegaNoNatal` under "Pedindo hoje, chega até…" (spans only — it sits inside a <p>), `NatalNoCarrinho` line in the cart, `ConfeteAoComprar` (layout) listens to `sentarte:adicionou`, now fired by `addItem` in lib/cart-context.tsx.
 - SVG markup is generated as strings (our own, no outside data) and injected with dangerouslySetInnerHTML; a transform attribute and the `.atelie-cai` CSS animation must never sit on the same element (CSS transform overrides it — nest a <g>).
+
+## Speed pass for the seasonal animations (2026-12-05)
+
+User: "o site ficou lento". Measured with CDP `Performance.getMetrics` (TaskDuration over 5 s idle): the homepage used 92% CPU on desktop and 100% (19 fps) on a 4×-throttled phone — ~700 separate CSS animations (one per bulb, per ribbon shine, per ornament), animated `filter: blur()` halos, and AutoScrollRow reading offsetLeft/scrollWidth every frame. Fixes:
+- `components/pausa-fora-da-tela.tsx` (root layout): every element with an infinite CSS animation (SVG parts through their `<svg>`) gets `data-parado` while off screen; globals.css pauses `[data-parado]` and its children/pseudo-elements.
+- Bulbs twinkle in 3–4 groups (`emGrupos` in natal.tsx, `grupos` in natal-atelie.tsx), not one animation per bulb; no per-bulb blur filter; `.natal-lampada` / `.natal-fada` use `steps()` (a few repaints a second, like real fairy lights).
+- The hero canvas (stars + shooting star) draws at ~30 fps and only while on screen.
+- AutoScrollRow measures on resize/new children only and drifts only while visible.
+Result (local prod build): homepage desktop 47%→17%, phone 19→59 fps; /boho 29%→9%; product page 17%→2%. When adding seasonal decoration: group repeated twinkles, never animate filters, keep many small animated things out of one big SVG.
