@@ -19,7 +19,8 @@ import { cepGuardado, guardarCep, textoFrete, useFrete } from "@/lib/use-frete";
 import { whatsappUrl } from "@/lib/urls";
 import { precoBlackFriday, useBlackFriday } from "@/lib/use-black-friday";
 import { LogoBlackFriday } from "@/components/logo-black-friday";
-import { LacoNatal, PrecoNatal } from "@/components/natal";
+import { PrecoNatal } from "@/components/natal";
+import { EnfeiteNatalNaFoto } from "@/components/natal-atelie";
 import { FitaAnoNovo } from "@/components/ano-novo";
 import { SeloBlackFriday } from "@/components/selo-black-friday";
 import { PortaoColecao, SeloColecao } from "@/components/colecao-compra";
@@ -157,7 +158,7 @@ export function ProdutoCompra({
               <Image key={`fundo-${e.fotoAtiva}`} src={e.fotoAtiva} alt="" aria-hidden fill className="scale-110 object-cover opacity-70 blur-2xl" sizes="(min-width: 768px) 30vw, 60vw" />
               <Image key={e.fotoAtiva} src={e.fotoAtiva} alt={e.ativo.nome} fill priority className="object-contain" sizes="(min-width: 768px) 40vw, 100vw" />
               {bf && e.temPreco ? <LogoBlackFriday className="z-10 w-[34%]" /> : null}
-              {e.temPreco && !bf ? <LacoNatal /> : null}
+              {e.temPreco && !bf ? <EnfeiteNatalNaFoto /> : null}
               {e.temPreco && !bf ? <FitaAnoNovo /> : null}
               <button
                 type="button"

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { VideoAoVer } from "@/components/video-ao-ver";
 import { pageMetadata } from "@/lib/seo";
 import { BackLink } from "@/components/back-link";
+import { NatalNoCabecalho } from "@/components/natal-atelie";
 import { VIDEO_MONTE_SUA_CADEIRA, POSTER_MONTE_SUA_CADEIRA } from "@/components/cover-link-card";
 import { ChairBuilder } from "@/components/chair-builder";
 import { AvisoBlackFriday } from "@/components/aviso-black-friday";
@@ -30,7 +31,8 @@ export default async function PersonalizarPage() {
       {/* Header with the looping "chair being woven" clip the user supplied
           (2026-09-29, public/videos/monte-sua-cadeira.mp4, 480x848, ~3.5s).
           Muted + playsInline so mobile browsers allow autoplay. */}
-      <section className="border-b border-line bg-canvas-deep pb-10 pt-4 md:pb-12 md:pt-6">
+      <section className="natal-cabecalho relative overflow-hidden border-b border-line bg-canvas-deep pb-10 pt-4 md:pb-12 md:pt-6">
+        <NatalNoCabecalho />
         <div className="mx-auto max-w-6xl px-6">
           <BackLink />
         </div>

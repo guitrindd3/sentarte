@@ -1,5 +1,6 @@
 "use client";
 
+import { NatalNoCarrinho } from "@/components/natal-atelie";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -171,6 +172,7 @@ export function CartDrawer({
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
+        <NatalNoCarrinho />
 
         {naEntrega ? (
           <div className="min-h-0 flex-1">

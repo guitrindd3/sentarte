@@ -13,6 +13,7 @@ import { SiteHeader } from "@/components/site-header";
 import { JsonLd } from "@/components/json-ld";
 import { WhatsAppFloat } from "@/components/whatsapp-float";
 import { JanelaCupom } from "@/components/janela-cupom";
+import { ConfeteAoComprar, FinalDeNatal } from "@/components/natal-atelie";
 import { CartProvider } from "@/lib/cart-context";
 import { getContent } from "@/lib/content-store";
 import { SITE_URL } from "@/lib/nav";
@@ -119,6 +120,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </ForaDoAdmin>
           <main className="flex-1">{children}</main>
           <ForaDoAdmin>
+            <FinalDeNatal />
             <SiteFooter />
           </ForaDoAdmin>
           <CartDrawer
@@ -129,6 +131,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           />
           <WhatsAppFloat whatsappNumero={site.whatsappNumero} />
           <JanelaCupom />
+          <ConfeteAoComprar />
         </CartProvider>
         <JsonLd
           data={{

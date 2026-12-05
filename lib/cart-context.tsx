@@ -99,6 +99,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
     setEtapa("carrinho");
     setIsOpen(true);
+    window.dispatchEvent(new Event("sentarte:adicionou")); // Christmas confetti (components/natal-atelie.tsx)
   };
 
   const removeItem = (id: string) => {

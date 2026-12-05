@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { diaCurto, previsaoEntrega } from "@/lib/prazo-entrega";
 import { useVagas } from "./vagas-semana";
+import { ChegaNoNatal } from "./natal-atelie";
 
 // "Pedindo hoje, chega até dia X" (see lib/prazo-entrega.ts). Client-only:
 // pages are cached for minutes, so "today" must be the visitor's today.
@@ -39,6 +40,7 @@ export function PrevisaoEntrega({
       {chega !== undefined ? (
         <span>
           Pedindo hoje, chega até <strong className="font-semibold">{diaCurto(chega)}</strong>.
+          <ChegaNoNatal chega={chega} />
         </span>
       ) : (
         <span>
