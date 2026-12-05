@@ -58,11 +58,17 @@ export function caixasPorTipo() {
 export type ChairsPorTipo = { normal: number; infantil: number; reclinavel: number };
 
 /** null = can't quote online (not configured, bad CEP, no carrier). */
-export async function calcularFrete(cep: string, porTipo: ChairsPorTipo, valorDeclarado: number): Promise<Frete | null> {
+export async function calcularFrete(
+  cep: string,
+  porTipo: ChairsPorTipo,
+  valorDeclarado: number,
+  // the Google feed quotes ES like any state: its free shipping must never be announced
+  { cotarES = false }: { cotarES?: boolean } = {},
+): Promise<Frete | null> {
   const destino = cep.replace(/\D/g, "");
   const qtdCadeiras = porTipo.normal + porTipo.infantil + porTipo.reclinavel;
   if (destino.length !== 8 || qtdCadeiras < 1) return null;
-  if (ehCepES(destino)) return { valor: 0, prazoDias: PRAZO_ENVIO_ES_DIAS_UTEIS };
+  if (ehCepES(destino) && !cotarES) return { valor: 0, prazoDias: PRAZO_ENVIO_ES_DIAS_UTEIS };
 
   const token = process.env.MELHORENVIO_TOKEN;
   const origem = (process.env.FRETE_CEP_ORIGEM ?? "").replace(/\D/g, "");

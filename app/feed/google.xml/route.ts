@@ -5,6 +5,7 @@ import { grupoDoModelo } from "@/lib/grupos";
 import { SITE_URL } from "@/lib/nav";
 import { precoDoModelo } from "@/lib/offer";
 import { GRUPOS, produtosDaLoja } from "@/lib/produtos";
+import { PREPARO_FEED, freteDoFeed, linhasDeFrete } from "@/lib/frete-google";
 
 // Product feed for Google Merchant Center free listings (user 2026-10-20,
 // "Google Shopping de graça"). Meta (Instagram/Facebook catalog) reads the
@@ -34,7 +35,13 @@ export async function GET() {
   // ISO 8601 interval in Brasília time
   const periodo = semana ? `${semana.inicio}T00:00-03:00/${semana.fim}T23:59-03:00` : "";
 
-  const itens = produtosDaLoja(content).flatMap((p) => {
+  // real per-state shipping (Melhor Envio), insured at the priciest chair so it never comes out low
+  const produtos = produtosDaLoja(content);
+  const maior = Math.max(449.9, ...produtos.map((p) => precoDoModelo(p.base, grupoDoModelo(p.base) === "desenhos")));
+  const frete = await freteDoFeed(maior).catch(() => null);
+  const linhasFrete = frete ? linhasDeFrete(frete) : [];
+
+  const itens = produtos.flatMap((p) => {
     const m = p.base;
     if (!m.imagemUrl) return [];
     if (p.grupo === "times" || (p.grupo === "desenhos" && !DESENHOS_SEM_MARCA.has(p.slug))) return [];
@@ -68,6 +75,10 @@ export async function GET() {
       // Furniture > Outdoor Furniture > Outdoor Seating > Outdoor Chairs (Google taxonomy)
       "<g:google_product_category>6828</g:google_product_category>",
       "<g:is_bundle>no</g:is_bundle>",
+      // made to order: production + posting before the carrier's own time
+      `<g:min_handling_time>${PREPARO_FEED.min}</g:min_handling_time>`,
+      `<g:max_handling_time>${PREPARO_FEED.max}</g:max_handling_time>`,
+      ...linhasFrete,
     ];
     return [`<item>\n      ${linhas.join("\n      ")}\n    </item>`];
   });
