@@ -22,6 +22,7 @@ import { LogoBlackFriday } from "@/components/logo-black-friday";
 import { PrecoNatal } from "@/components/natal";
 import { EnfeiteNatalNaFoto } from "@/components/natal-atelie";
 import { FitaAnoNovo } from "@/components/ano-novo";
+import { EnfeiteAnoNovoNaFoto } from "@/components/ano-novo-praia";
 import { SeloBlackFriday } from "@/components/selo-black-friday";
 import { PortaoColecao, SeloColecao } from "@/components/colecao-compra";
 import type { Modelo } from "@/lib/content-schema";
@@ -160,6 +161,7 @@ export function ProdutoCompra({
               {bf && e.temPreco ? <LogoBlackFriday className="z-10 w-[34%]" /> : null}
               {e.temPreco && !bf ? <EnfeiteNatalNaFoto /> : null}
               {e.temPreco && !bf ? <FitaAnoNovo /> : null}
+              {e.temPreco && !bf ? <EnfeiteAnoNovoNaFoto /> : null}
               <button
                 type="button"
                 onClick={() => setZoom(true)}

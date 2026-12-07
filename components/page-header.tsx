@@ -1,5 +1,6 @@
 import { BackLink } from "@/components/back-link";
 import { NatalNoCabecalho } from "@/components/natal-atelie";
+import { AnoNovoNoCabecalho } from "@/components/ano-novo-praia";
 
 export function PageHeader({
   titulo,
@@ -14,6 +15,7 @@ export function PageHeader({
   return (
     <section className="natal-cabecalho relative overflow-hidden border-b border-line bg-canvas-deep pb-10 pt-4 md:pb-14 md:pt-6">
       <NatalNoCabecalho />
+      <AnoNovoNoCabecalho />
       <div className="mx-auto max-w-6xl px-6">
         <BackLink fallback={voltarPara} />
         <div className="mt-2" />

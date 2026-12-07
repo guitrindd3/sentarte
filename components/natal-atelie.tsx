@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Azevinho, Confetes, LacoNatal, useConfete, useNatal } from "./natal";
+import { useAnoNovo } from "./ano-novo";
 
 // "Ateliê de Natal" on the store's inner pages (user 2026-12-05 picked sketch 3 of
 // https://claude.ai/artifact/H7NG5CeJtG7rsWGUshfzff): inside the atelier at night, under the
@@ -156,7 +157,7 @@ function varalDeTassels(W: number) {
 }
 
 /** SVG drawn from its box size (redrawn on resize). Our own markup only, no outside data. */
-function Desenho({ desenhar, className = "" }: { desenhar: (w: number, h: number) => string; className?: string }) {
+export function Desenho({ desenhar, className = "" }: { desenhar: (w: number, h: number) => string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [tam, setTam] = useState<[number, number] | null>(null);
   useEffect(() => {
@@ -390,6 +391,8 @@ export function NatalNoCarrinho() {
   );
 }
 
+/** Same as CORES_PRAIA in ano-novo-praia.tsx (not imported: that file imports this one). */
+const CORES_PRAIA = ["#ffffff", "#e8c06a", "#cfe3ff", "#f6d27f", "#ffd1e0"];
 const CORES_ATELIE = ["#c23a2c", "#e4b453", "#2f7048", "#c9a06b", "#efe3cf", "#b07a45"];
 
 /**
@@ -397,8 +400,11 @@ const CORES_ATELIE = ["#c23a2c", "#e4b453", "#2f7048", "#c9a06b", "#efe3cf", "#b
  * (`sentarte:adicionou`, fired by lib/cart-context.tsx). Mounted once in the layout.
  */
 export function ConfeteAoComprar() {
-  const natal = useNatal();
-  const [lista, soltar] = useConfete(CORES_ATELIE);
+  // also at New Year, in the "Réveillon na praia" colours (2026-12-07)
+  const ehNatal = useNatal();
+  const anoNovo = useAnoNovo();
+  const natal = ehNatal || anoNovo > 0;
+  const [lista, soltar] = useConfete(ehNatal ? CORES_ATELIE : CORES_PRAIA);
   const ultimo = useRef<{ x: number; y: number } | null>(null);
   const soltarRef = useRef(soltar);
   useEffect(() => {

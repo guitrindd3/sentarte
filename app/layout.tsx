@@ -14,6 +14,7 @@ import { JsonLd } from "@/components/json-ld";
 import { WhatsAppFloat } from "@/components/whatsapp-float";
 import { JanelaCupom } from "@/components/janela-cupom";
 import { ConfeteAoComprar, FinalDeNatal } from "@/components/natal-atelie";
+import { FinalDeAnoNovo } from "@/components/ano-novo-praia";
 import { PausaForaDaTela } from "@/components/pausa-fora-da-tela";
 import { CartProvider } from "@/lib/cart-context";
 import { getContent } from "@/lib/content-store";
@@ -122,6 +123,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <ForaDoAdmin>
             <FinalDeNatal />
+            <FinalDeAnoNovo />
             <SiteFooter />
           </ForaDoAdmin>
           <CartDrawer

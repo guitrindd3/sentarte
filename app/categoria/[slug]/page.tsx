@@ -5,6 +5,7 @@ import { grupoDoModelo } from "@/lib/grupos";
 import type { Modelo } from "@/lib/content-schema";
 import { BackLink } from "@/components/back-link";
 import { NatalNoCabecalho } from "@/components/natal-atelie";
+import { AnoNovoNoCabecalho } from "@/components/ano-novo-praia";
 import { CoverLinkCard, VIDEO_MONTE_SUA_CADEIRA } from "@/components/cover-link-card";
 import { DESENHO_NOME } from "@/lib/desenho-model";
 import { InstagramIcon, WhatsAppIcon } from "@/components/icons";
@@ -75,6 +76,7 @@ export default async function CategoriaPage({ params }: PageProps<"/categoria/[s
     <>
       <section className="natal-cabecalho relative overflow-hidden border-b border-line bg-canvas-deep pb-10 pt-4 md:pb-14 md:pt-6">
         <NatalNoCabecalho />
+        <AnoNovoNoCabecalho />
         <div className="mx-auto max-w-6xl px-6">
           <BackLink />
           <h1 className="font-serif text-3xl font-medium tracking-tight text-ink md:text-4xl">{categoria.titulo}</h1>

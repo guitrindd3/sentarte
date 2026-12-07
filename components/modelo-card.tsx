@@ -15,6 +15,7 @@ import { LogoBlackFriday } from "@/components/logo-black-friday";
 import { PrecoNatal } from "@/components/natal";
 import { EnfeiteNatalNaFoto } from "@/components/natal-atelie";
 import { FitaAnoNovo } from "@/components/ano-novo";
+import { EnfeiteAnoNovoNaFoto } from "@/components/ano-novo-praia";
 import { OpcaoBraco } from "@/components/opcao-braco";
 import { SeloBlackFriday } from "@/components/selo-black-friday";
 import { PortaoColecao, SeloColecao } from "@/components/colecao-compra";
@@ -113,6 +114,7 @@ export function ModeloCard({
         {bf && temPreco ? <LogoBlackFriday className="w-[42%]" /> : null}
         {temPreco && !bf ? <EnfeiteNatalNaFoto /> : null}
         {temPreco && !bf ? <FitaAnoNovo /> : null}
+        {temPreco && !bf ? <EnfeiteAnoNovoNaFoto /> : null}
         {pagina ? <BotaoFavorito slug={pagina.slice("/cadeira/".length)} nome={modelo.nome} className="absolute right-2 top-2" /> : null}
         {temVariantes ? (
           <>

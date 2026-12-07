@@ -253,8 +253,9 @@ html {
 .atelie-kraft { background-color: #c69a66; background-image: radial-gradient(rgba(255, 255, 255, 0.4) 1.2px, transparent 1.6px), repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 7px); background-size: 34px 34px, auto; }
 html.natal-atelie .natal-cabecalho { border-bottom-color: #2c1a0f; }
 .natal-cabecalho > div:not([aria-hidden]) { position: relative; }
-html.natal-atelie .natal-cabecalho h1 { color: #fbf1dc; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35); }
-html.natal-atelie .natal-cabecalho p, html.natal-atelie .natal-cabecalho a, html.natal-atelie .natal-cabecalho button, html.natal-atelie .natal-cabecalho summary { color: #ecd8b8; }
+html.natal-atelie .natal-cabecalho h1, html.anonovo-praia .natal-cabecalho h1 { color: #fbf1dc; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35); }
+html.natal-atelie .natal-cabecalho p, html.natal-atelie .natal-cabecalho a, html.natal-atelie .natal-cabecalho button, html.natal-atelie .natal-cabecalho summary,
+html.anonovo-praia .natal-cabecalho p, html.anonovo-praia .natal-cabecalho a, html.anonovo-praia .natal-cabecalho button, html.anonovo-praia .natal-cabecalho summary { color: #ecd8b8; }
 .atelie-cai { animation: atelie-cai 1.1s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
 @keyframes atelie-cai { 0% { transform: translateY(-70px); opacity: 0; } 60% { opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
 .atelie-balanca { animation: atelie-balanca 4s ease-in-out infinite; transform-box: view-box; }
@@ -263,6 +264,15 @@ html.natal-atelie .natal-cabecalho p, html.natal-atelie .natal-cabecalho a, html
 @keyframes atelie-poeira { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 0.9; } 50% { transform: translate(14px, -45vh); } 85% { opacity: 0.6; } 100% { transform: translate(-8px, -90vh); opacity: 0; } }
 .atelie-virar { animation: atelie-virar 0.5s ease-out; transform-origin: center; }
 @keyframes atelie-virar { 0% { transform: rotateX(80deg); filter: brightness(0.7); } 100% { transform: rotateX(0); } }
+/* New Year on the inner pages: "Réveillon na praia" (components/ano-novo-praia.tsx, 2026-12-07). Reuses .atelie-cai/.atelie-balanca/.natal-fada. */
+.praia-noite { background: linear-gradient(180deg, #050b16, #0d1a30 55%, #14284a 80%, #1c3658); }
+.praia-rodape { background: linear-gradient(180deg, #0d1a30, #14284a); }
+html.anonovo-praia .natal-cabecalho { border-bottom-color: #0d1a30; }
+.praia-onda { animation: praia-onda 5s ease-in-out infinite; }
+@keyframes praia-onda { 50% { transform: translateX(-14px); } }
+@media (prefers-reduced-motion: reduce) {
+  .praia-onda { animation: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .atelie-cai, .atelie-balanca, .atelie-virar { animation: none !important; }
   .atelie-poeira { display: none; }

@@ -1009,3 +1009,11 @@ User: "o site ficou lento". Measured with CDP `Performance.getMetrics` (TaskDura
 Result (local prod build): homepage desktop 47%→17%, phone 19→59 fps; /boho 29%→9%; product page 17%→2%. When adding seasonal decoration: group repeated twinkles, never animate filters, keep many small animated things out of one big SVG.
 
 - 2026-12-05: `/vale-presente` got the gift box too (`PresenteNoVale` in components/natal.tsx, right under the header): all year, with the string of lights and "de Natal" wording only in December. FinalDeNatal hides its "Dar um vale-presente" button on that page.
+
+## New Year on the inner pages: "Réveillon na praia" (2026-12-07)
+User picked sketch 2 of https://claude.ai/artifact/PVt7HJ8iQFom5mLjZd5wSj ("pode deixar o 2 para subir quando for subir o do réveillon"). `components/ano-novo-praia.tsx`, only while `useAnoNovo()` (26/12–15/01, `?anonovo=1` to preview); the homepage keeps its own New Year. Same pattern as the Ateliê de Natal:
+- `AnoNovoNoCabecalho` next to `NatalNoCabecalho` in PageHeader, /categoria, /personalizar: night sky + moon, sea with shimmer, fireworks canvas over the sea (`Fogos`: ~30 fps, only on screen, none with reduced motion, faint reflection on the water), gold-and-white rope with swinging gold stars and white flowers; sets `html.anonovo-praia` (cream header text, CSS shared with natal-atelie).
+- `EnfeiteAnoNovoNaFoto` (cards + product page, not on "/"): bit of rope with a star and a flower. `FitaAnoNovo` (gold ribbon) is now homepage-only.
+- `FinalDeAnoNovo` (layout, before the footer, not on "/" or /admin): "Pule as 7 ondinhas" band — 7 wave buttons, a wish each (`DESEJOS`), confetti on the 7th — plus the flip countdown to 1/1 00:00 Brasília (hidden after the turn) and "Ver as cadeiras"; then a sea-and-sand band "Feliz {ano}, com pé na areia" (sand drawn last, below the text).
+- `ConfeteAoComprar` also fires at New Year, in the beach colours.
+- `Desenho` (SVG-from-box-size) is exported from natal-atelie.tsx and reused. CSS: `.praia-noite`, `.praia-rodape`, `.praia-onda` in globals.css.

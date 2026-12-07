@@ -3,6 +3,7 @@ import { VideoAoVer } from "@/components/video-ao-ver";
 import { pageMetadata } from "@/lib/seo";
 import { BackLink } from "@/components/back-link";
 import { NatalNoCabecalho } from "@/components/natal-atelie";
+import { AnoNovoNoCabecalho } from "@/components/ano-novo-praia";
 import { VIDEO_MONTE_SUA_CADEIRA, POSTER_MONTE_SUA_CADEIRA } from "@/components/cover-link-card";
 import { ChairBuilder } from "@/components/chair-builder";
 import { AvisoBlackFriday } from "@/components/aviso-black-friday";
@@ -33,6 +34,7 @@ export default async function PersonalizarPage() {
           Muted + playsInline so mobile browsers allow autoplay. */}
       <section className="natal-cabecalho relative overflow-hidden border-b border-line bg-canvas-deep pb-10 pt-4 md:pb-12 md:pt-6">
         <NatalNoCabecalho />
+        <AnoNovoNoCabecalho />
         <div className="mx-auto max-w-6xl px-6">
           <BackLink />
         </div>

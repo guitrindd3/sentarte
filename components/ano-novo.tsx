@@ -11,6 +11,7 @@
 // wins if both are on. Pages are cached, so the date is checked in the browser.
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/cart-context";
 import { hojeBR } from "@/lib/black-friday";
 import { anoQueVem, naEpocaDeAnoNovo, viradaMs } from "@/lib/ano-novo";
@@ -318,9 +319,11 @@ export function FogosNoTopo() {
 }
 
 /** Gold "FELIZ {ano}" ribbon across a chair photo's corner (the user's pick over the seal). Parent must be `relative`. */
+// Homepage only since 2026-12-07: the inner pages get the "Réveillon na praia" star and flower (components/ano-novo-praia.tsx).
 export function FitaAnoNovo() {
   const ano = useAnoNovo();
-  if (!ano) return null;
+  const caminho = usePathname();
+  if (!ano || caminho !== "/") return null;
   return (
     <div className="anonovo-fita-area" aria-hidden>
       <span className="anonovo-fita">FELIZ {ano}</span>
