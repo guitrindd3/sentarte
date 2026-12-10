@@ -45,7 +45,7 @@ export function ProdutoCompra({
   categoriaSlug: string;
   whatsappNumero: string;
 }) {
-  const e = useEscolhaModelo({ modelo, personalizado, categoria, categoriaSlug });
+  const e = useEscolhaModelo({ modelo, personalizado, categoria, categoriaSlug, tamanhoNaUrl: true });
   const bf = useBlackFriday();
   const precoBf = precoBlackFriday(e.preco, bf);
   const { comprarAgora } = useCart();

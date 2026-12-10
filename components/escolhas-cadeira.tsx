@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { MEDIDAS_CADEIRAS, type ModeloMedidas } from "@/lib/medidas";
-import { BRACO_MADEIRA, formatBRL, PARCELAS_MAX, precoCadeira, precoPix, TASSEL_PRECO, TIPOS_CADEIRA, type TipoCadeira } from "@/lib/offer";
+import { BRACO_MADEIRA, formatBRL, ORDEM_TIPOS, PARCELAS_MAX, precoCadeira, precoPix, TASSEL_PRECO, TIPOS_CADEIRA, type TipoCadeira } from "@/lib/offer";
 import { precoBlackFriday, useBlackFriday } from "@/lib/use-black-friday";
 import { PrecoNatal } from "@/components/natal";
 import type { useEscolhaModelo } from "@/lib/use-escolha-modelo";
@@ -14,7 +14,6 @@ import type { useEscolhaModelo } from "@/lib/use-escolha-modelo";
 
 type Escolha = ReturnType<typeof useEscolhaModelo>;
 
-export const ORDEM_TIPOS: TipoCadeira[] = ["infantil", "normal", "reclinavel"];
 const MEDIDAS: Record<TipoCadeira, ModeloMedidas> = {
   infantil: MEDIDAS_CADEIRAS[0],
   normal: MEDIDAS_CADEIRAS[1],

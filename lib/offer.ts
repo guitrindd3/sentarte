@@ -30,6 +30,12 @@ export const TIPOS_CADEIRA: Record<TipoCadeira, { rotulo: string; curto: string;
   reclinavel: { rotulo: "Cadeira reclinável 8 posições", curto: "Reclinável 8 posições", preco: 549.9, precoComNome: 569.9 },
 };
 export const tipoValido = (t: unknown): TipoCadeira | undefined => (t === "infantil" || t === "reclinavel" ? t : undefined);
+/** Every size, smallest first: the order of the size buttons, the feed variants and the structured data. */
+export const ORDEM_TIPOS: TipoCadeira[] = ["infantil", "normal", "reclinavel"];
+/** Size from a `?tamanho=` link (Google Shopping variants, 2026-12-10); anything else = undefined. */
+export const tipoDaUrl = (t: unknown): TipoCadeira | undefined => (t === "infantil" || t === "normal" || t === "reclinavel" ? t : undefined);
+/** Link to a chair page with a size picked; the normal chair keeps the plain URL. */
+export const urlComTamanho = (base: string, tipo: TipoCadeira) => (tipo === "normal" ? base : `${base}?tamanho=${tipo}`);
 
 /** Wooden armrests instead of the plastic ones (user 2026-10-21), extra per chair type. */
 export const BRACO_MADEIRA: Record<TipoCadeira, number> = { infantil: 100, normal: 120, reclinavel: 160 };
@@ -68,9 +74,9 @@ export function rotuloTipoDoItem(i: { tipoCadeira?: TipoCadeira; modeloNome?: st
 }
 
 /** Fixed price of a catalog chair, counting what it comes with (Modelo.inclui). */
-export function precoDoModelo(m: { inclui?: { nome?: boolean; tasseis?: 1 | 2; bracoMadeira?: boolean } }, desenho = false) {
+export function precoDoModelo(m: { inclui?: { nome?: boolean; tasseis?: 1 | 2; bracoMadeira?: boolean } }, desenho = false, tipo: TipoCadeira = "normal") {
   const i = m.inclui;
-  return precoCadeira(desenho || Boolean(i?.nome), "normal", Boolean(i?.bracoMadeira), i?.tasseis ?? 0);
+  return precoCadeira(desenho || Boolean(i?.nome), tipo, Boolean(i?.bracoMadeira), i?.tasseis ?? 0);
 }
 
 /** "2 tassels vinho · braço de madeira · nome do cliente" — what a catalog chair comes with. */

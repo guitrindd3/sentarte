@@ -13,7 +13,7 @@ import { ProdutoCompra } from "@/components/produto-compra";
 import { WeavePattern } from "@/components/weave-pattern";
 import { getContent } from "@/lib/content-store";
 import { SITE_URL } from "@/lib/nav";
-import { formatBRL, precoDoModelo, precoPix } from "@/lib/offer";
+import { formatBRL, ORDEM_TIPOS, precoDoModelo, precoPix, TIPOS_CADEIRA, urlComTamanho } from "@/lib/offer";
 import { acharProduto, GRUPOS, produtosDaLoja, relacionados, type Produto } from "@/lib/produtos";
 import { pageMetadata } from "@/lib/seo";
 import { TextoRico, textoSimples } from "@/components/texto-rico";
@@ -75,25 +75,34 @@ export default async function CadeiraPage({ params }: PageProps<"/cadeira/[slug]
 
   return (
     <>
+      {/* One variant per size (2026-12-10), the same as the Google Shopping feed:
+          same id (sku), price and ?tamanho= link, so Merchant Center finds each price. */}
       <JsonLd
         data={{
           "@context": "https://schema.org",
-          "@type": "Product",
+          "@type": "ProductGroup",
           name: titulo(p),
           description: p.base.descricao,
           ...(fotos.length ? { image: fotos.map((f) => new URL(f!, SITE_URL).href) } : {}),
           brand: { "@type": "Brand", name: content.site.nome },
           url,
-          offers: {
-            "@type": "AggregateOffer",
-            lowPrice: precoLd(precoDoModelo(p.base, comNome)),
-            highPrice: precoLd(precoDoModelo(p.base, true)),
-            offerCount: comNome || p.base.inclui?.nome ? 1 : 2,
-            priceCurrency: "BRL",
-            // made to order, but orderable now — same as the feed's in_stock
-            availability: "https://schema.org/InStock",
-            url,
-          },
+          productGroupID: p.slug,
+          variesBy: ["https://schema.org/size"],
+          hasVariant: ORDEM_TIPOS.map((t) => ({
+            "@type": "Product",
+            sku: t === "normal" ? p.slug : `${p.slug}-${t}`,
+            name: `${titulo(p)} · ${TIPOS_CADEIRA[t].curto}`,
+            size: TIPOS_CADEIRA[t].curto,
+            ...(fotos.length ? { image: new URL(fotos[0]!, SITE_URL).href } : {}),
+            offers: {
+              "@type": "Offer",
+              url: urlComTamanho(url, t),
+              price: precoLd(precoDoModelo(p.base, comNome, t)),
+              priceCurrency: "BRL",
+              // made to order, but orderable now — same as the feed's in_stock
+              availability: "https://schema.org/InStock",
+            },
+          })),
         }}
       />
       <JsonLd

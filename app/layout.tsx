@@ -19,7 +19,7 @@ import { PausaForaDaTela } from "@/components/pausa-fora-da-tela";
 import { CartProvider } from "@/lib/cart-context";
 import { getContent } from "@/lib/content-store";
 import { SITE_URL } from "@/lib/nav";
-import { formatBRL, PRECO_CADEIRA, PRECO_CADEIRA_COM_NOME } from "@/lib/offer";
+import { formatBRL, TIPOS_CADEIRA } from "@/lib/offer";
 import { instagramUrl } from "@/lib/urls";
 import { produtosDaLoja } from "@/lib/produtos";
 import "./globals.css";
@@ -147,7 +147,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             image: `${SITE_URL}/opengraph-image`,
             description: site.descricao,
             telephone: `+${site.whatsappNumero}`,
-            priceRange: `${formatBRL(PRECO_CADEIRA)} a ${formatBRL(PRECO_CADEIRA_COM_NOME)}`,
+            priceRange: `${formatBRL(TIPOS_CADEIRA.infantil.preco)} a ${formatBRL(TIPOS_CADEIRA.reclinavel.precoComNome)}`,
             areaServed: "BR",
             sameAs: [instagramUrl(site.instagramHandle), ...(site.pinterestUrl ? [site.pinterestUrl] : [])],
           }}

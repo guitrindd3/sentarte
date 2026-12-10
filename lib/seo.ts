@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PRECO_CADEIRA, PRECO_CADEIRA_COM_NOME } from "./offer";
+import { TIPOS_CADEIRA } from "./offer";
 
 const SITE_NOME = "SentArte";
 
@@ -57,9 +57,10 @@ export function chairListJsonLd(
         brand: { "@type": "Brand", name: SITE_NOME },
         offers: {
           "@type": "AggregateOffer",
-          lowPrice: (soPersonalizada ? PRECO_CADEIRA_COM_NOME : PRECO_CADEIRA).toFixed(2),
-          highPrice: PRECO_CADEIRA_COM_NOME.toFixed(2),
-          offerCount: soPersonalizada ? 1 : 2,
+          // infantil to reclinável 8 posições (every chair comes in the three sizes)
+          lowPrice: (soPersonalizada ? TIPOS_CADEIRA.infantil.precoComNome : TIPOS_CADEIRA.infantil.preco).toFixed(2),
+          highPrice: TIPOS_CADEIRA.reclinavel.precoComNome.toFixed(2),
+          offerCount: soPersonalizada ? 3 : 6,
           priceCurrency: "BRL",
           availability: "https://schema.org/MadeToOrder",
         },

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { CATEGORIA_COM_PRECO, formatBRL, precoCadeira, rotuloTassel, TIPOS_CADEIRA, type TipoCadeira } from "./offer";
+import { useEffect, useState } from "react";
+import { CATEGORIA_COM_PRECO, formatBRL, precoCadeira, rotuloTassel, tipoDaUrl, TIPOS_CADEIRA, type TipoCadeira } from "./offer";
 import { grupoDoModelo } from "./grupos";
 import type { Modelo } from "./content-schema";
 import type { CartItem } from "./cart-context";
@@ -16,11 +16,14 @@ export function useEscolhaModelo({
   personalizado,
   categoria,
   categoriaSlug,
+  tamanhoNaUrl = false,
 }: {
   modelo: Modelo;
   personalizado?: Modelo;
   categoria: string;
   categoriaSlug: string;
+  /** product page: open on the size in `?tamanho=` (Google Shopping variant links) and keep the link in step with the choice */
+  tamanhoNaUrl?: boolean;
 }) {
   // What the chair in the photo comes with (admin, 2026-11-03): always in the price.
   const inclui = categoriaSlug === CATEGORIA_COM_PRECO ? modelo.inclui : undefined;
@@ -36,7 +39,22 @@ export function useEscolhaModelo({
   const madeira = madeiraEscolha || madeiraInclusa;
   const setMadeira = (m: boolean) => setMadeiraEscolha(m);
   // Chair size + tassels on every catalog chair (user 2026-11-14: "infantil, normal ou 8 posições… tassel, braço de madeira").
-  const [tipo, setTipo] = useState<TipoCadeira>("normal");
+  const [tipo, setTipoEscolha] = useState<TipoCadeira>("normal");
+  // read after mount: the page is pre-rendered (same HTML for every size)
+  useEffect(() => {
+    if (!tamanhoNaUrl) return;
+    const t = tipoDaUrl(new URLSearchParams(window.location.search).get("tamanho"));
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (t) setTipoEscolha(t);
+  }, [tamanhoNaUrl]);
+  const setTipo = (t: TipoCadeira) => {
+    setTipoEscolha(t);
+    if (!tamanhoNaUrl) return;
+    const url = new URL(window.location.href);
+    if (t === "normal") url.searchParams.delete("tamanho");
+    else url.searchParams.set("tamanho", t);
+    window.history.replaceState(window.history.state, "", url);
+  };
   const [tasselQtd, setTasselQtd] = useState<0 | 1 | 2>(0);
   const [tasselLado, setTasselLado] = useState<"esq" | "dir">("dir");
   const [tasselCor, setTasselCor] = useState<"a" | "b">("b");

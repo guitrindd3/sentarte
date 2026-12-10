@@ -1,12 +1,13 @@
 import "server-only";
 import { calcularFrete } from "./frete-servidor";
-import { PRAZO_PRODUCAO_DIAS_UTEIS } from "./offer";
+import { PRAZO_PRODUCAO_DIAS_UTEIS, type TipoCadeira } from "./offer";
 import { redis, redisAtivo } from "./redis";
 
 // Shipping for the Google Shopping feed (user 2026-12-05: "não tem como deixar
 // um frete único para todo Brasil, a SentArte calcula pelo Melhor Envio").
 // Brazil accepts per-postal-code shipping in the feed, so each state gets the
-// real Melhor Envio/SuperFrete price of ONE normal chair: quoted to the capital
+// real Melhor Envio/SuperFrete price of ONE chair of each size (each size has its
+// own box; since 2026-12-10 the feed lists infantil/normal/reclinável as variants): quoted to the capital
 // and to a big inland city, keeping the higher one (rounded up to whole reais),
 // so the ad never promises less than the checkout charges. ES is quoted like any
 // other state: its free shipping is never announced (the customer only finds
@@ -51,18 +52,20 @@ const ESTADOS: Estado[] = [
 export type FreteEstado = { uf: string; faixas: string[]; valor: number; prazoMin: number; prazoMax: number };
 type Tabela = { em: number; estados: FreteEstado[] };
 
-const CHAVE = "feed:frete-google";
+// the normal chair keeps the key it always had
+const chave = (tipo: TipoCadeira) => (tipo === "normal" ? "feed:frete-google" : `feed:frete-google:${tipo}`);
 const UM_DIA = 24 * 3600 * 1000;
-let naMemoria: Tabela | null = null;
+const naMemoria: Partial<Record<TipoCadeira, Tabela>> = {};
 
-async function cotarTabela(valorDeclarado: number): Promise<FreteEstado[] | null> {
+async function cotarTabela(valorDeclarado: number, tipo: TipoCadeira): Promise<FreteEstado[] | null> {
+  const porTipo = { normal: 0, infantil: 0, reclinavel: 0, [tipo]: 1 };
   const fila = ESTADOS.flatMap((e) => e.ceps.map((cep) => ({ uf: e.uf, cep })));
   const resp = new Map<string, { valor: number; prazo?: number }[]>();
   // a few at a time, to be gentle with the carriers' APIs
   for (let i = 0; i < fila.length; i += 6) {
     await Promise.all(
       fila.slice(i, i + 6).map(async ({ uf, cep }) => {
-        const f = await calcularFrete(cep, { normal: 1, infantil: 0, reclinavel: 0 }, valorDeclarado, { cotarES: true }).catch(() => null);
+        const f = await calcularFrete(cep, porTipo, valorDeclarado, { cotarES: true }).catch(() => null);
         if (f) resp.set(uf, [...(resp.get(uf) ?? []), { valor: f.valor, prazo: f.prazoDias }]);
       }),
     );
@@ -84,20 +87,20 @@ async function cotarTabela(valorDeclarado: number): Promise<FreteEstado[] | null
   return estados.length >= ESTADOS.length - 2 ? estados : null;
 }
 
-/** Per-state shipping for the feed (null = never managed to quote). */
-export async function freteDoFeed(valorDeclarado: number): Promise<FreteEstado[] | null> {
-  let guardada = naMemoria;
+/** Per-state shipping of one chair of this size for the feed (null = never managed to quote). */
+export async function freteDoFeed(valorDeclarado: number, tipo: TipoCadeira = "normal"): Promise<FreteEstado[] | null> {
+  let guardada = naMemoria[tipo];
   if (!guardada && redisAtivo()) {
     try {
-      const [v] = await redis([["GET", CHAVE]]);
+      const [v] = await redis([["GET", chave(tipo)]]);
       if (typeof v === "string") guardada = JSON.parse(v) as Tabela;
     } catch {}
   }
-  if (guardada && Date.now() - guardada.em < UM_DIA) return (naMemoria = guardada).estados;
-  const nova = await cotarTabela(valorDeclarado);
+  if (guardada && Date.now() - guardada.em < UM_DIA) return (naMemoria[tipo] = guardada).estados;
+  const nova = await cotarTabela(valorDeclarado, tipo);
   if (nova) {
-    naMemoria = { em: Date.now(), estados: nova };
-    if (redisAtivo()) await redis([["SET", CHAVE, JSON.stringify(naMemoria)]]).catch(() => {});
+    const tabela = (naMemoria[tipo] = { em: Date.now(), estados: nova });
+    if (redisAtivo()) await redis([["SET", chave(tipo), JSON.stringify(tabela)]]).catch(() => {});
     return nova;
   }
   return guardada?.estados ?? null;

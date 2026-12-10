@@ -3,14 +3,18 @@ import { configBlackFridayDaVitrine } from "@/lib/cupons-store";
 import { hojeBR, naBlackFriday } from "@/lib/black-friday";
 import { grupoDoModelo } from "@/lib/grupos";
 import { SITE_URL } from "@/lib/nav";
-import { precoDoModelo } from "@/lib/offer";
+import { MEDIDAS_CADEIRAS } from "@/lib/medidas";
+import { ORDEM_TIPOS, precoDoModelo, TIPOS_CADEIRA, urlComTamanho, type TipoCadeira } from "@/lib/offer";
 import { GRUPOS, produtosDaLoja } from "@/lib/produtos";
 import { PREPARO_FEED, freteDoFeed, linhasDeFrete } from "@/lib/frete-google";
 
 // Product feed for Google Merchant Center free listings (user 2026-10-20,
 // "Google Shopping de graça"). Meta (Instagram/Facebook catalog) reads the
-// same RSS 2.0 + g: format. One item per chair page, priced like the page:
-// the plain chair, or the personalized price for desenhos; during Black
+// same RSS 2.0 + g: format. Each chair page gives three items, one per size
+// (infantil / normal / reclinável 8 posições, user 2026-12-10), grouped by
+// item_group_id and linked with ?tamanho= so the page opens on that size with
+// the same price and its own shipping. Priced like the page: the plain chair,
+// or the personalized price for desenhos; during Black
 // Friday a sale_price with its dates, like the struck-through price on the site.
 // Google fetches it on its own schedule; cached here for an hour.
 export const revalidate = 3600;
@@ -35,52 +39,73 @@ export async function GET() {
   // ISO 8601 interval in Brasília time
   const periodo = semana ? `${semana.inicio}T00:00-03:00/${semana.fim}T23:59-03:00` : "";
 
-  // real per-state shipping (Melhor Envio), insured at the priciest chair so it never comes out low
+  // real per-state shipping (Melhor Envio) of each size's own box, insured at the
+  // priciest chair of that size so it never comes out low; one size at a time
   const produtos = produtosDaLoja(content);
-  const maior = Math.max(449.9, ...produtos.map((p) => precoDoModelo(p.base, grupoDoModelo(p.base) === "desenhos")));
-  const frete = await freteDoFeed(maior).catch(() => null);
-  const linhasFrete = frete ? linhasDeFrete(frete) : [];
+  const linhasFrete = {} as Record<TipoCadeira, string[]>;
+  for (const t of ORDEM_TIPOS) {
+    const maior = Math.max(TIPOS_CADEIRA[t].preco, ...produtos.map((p) => precoDoModelo(p.base, grupoDoModelo(p.base) === "desenhos", t)));
+    const frete = await freteDoFeed(maior, t).catch(() => null);
+    linhasFrete[t] = frete ? linhasDeFrete(frete) : [];
+  }
+  const medidas: Record<TipoCadeira, (typeof MEDIDAS_CADEIRAS)[number]> = {
+    infantil: MEDIDAS_CADEIRAS[0],
+    normal: MEDIDAS_CADEIRAS[1],
+    reclinavel: MEDIDAS_CADEIRAS[2],
+  };
 
   const itens = produtos.flatMap((p) => {
     const m = p.base;
-    if (!m.imagemUrl) return [];
+    const capa = m.imagemUrl;
+    if (!capa) return [];
     if (p.grupo === "times" || (p.grupo === "desenhos" && !DESENHOS_SEM_MARCA.has(p.slug))) return [];
     const desenho = grupoDoModelo(m) === "desenhos";
-    const preco = precoDoModelo(m, desenho);
     const fotos = [...(m.variantes ?? []), ...(m.fotosExtras ?? [])].filter(Boolean).slice(0, 10);
     const descricao =
       (m.descricao?.trim() || `Cadeira de praia ${m.nome}, trançada à mão em corda náutica sobre estrutura de alumínio.`) +
       (desenho ? "" : " Pode levar um nome trançado no encosto.") +
       " Feita sob encomenda pela SentArte, enviamos para todo o Brasil.";
     const tipo = p.grupo === "outros" ? "Cadeiras de praia" : `Cadeiras de praia > ${GRUPOS[p.grupo].titulo}`;
-    const linhas = [
-      `<g:id>${esc(p.slug)}</g:id>`,
-      `<g:title>${esc(`Cadeira de praia ${m.nome} trançada à mão`)}</g:title>`,
-      `<g:description>${esc(descricao)}</g:description>`,
-      `<g:link>${esc(`${SITE_URL}/cadeira/${p.slug}`)}</g:link>`,
-      `<g:image_link>${esc(abs(m.imagemUrl))}</g:image_link>`,
-      ...fotos.map((f) => `<g:additional_image_link>${esc(abs(f))}</g:additional_image_link>`),
-      "<g:availability>in_stock</g:availability>",
-      "<g:condition>new</g:condition>",
-      `<g:price>${brl(preco)}</g:price>`,
-      ...(semana && bf
-        ? [
-            `<g:sale_price>${brl(Math.round(preco * (1 - bf.percentual / 100) * 100) / 100)}</g:sale_price>`,
-            `<g:sale_price_effective_date>${periodo}</g:sale_price_effective_date>`,
-          ]
-        : []),
-      "<g:brand>SentArte</g:brand>",
-      "<g:identifier_exists>no</g:identifier_exists>",
-      `<g:product_type>${esc(tipo)}</g:product_type>`,
-      // Furniture > Outdoor Furniture > Outdoor Seating > Outdoor Chairs (Google taxonomy)
-      "<g:google_product_category>6828</g:google_product_category>",
-      "<g:is_bundle>no</g:is_bundle>",
-      // made to order: production + posting before the carrier's own time
-      `<g:min_handling_time>${PREPARO_FEED.min}</g:min_handling_time>`,
-      `<g:max_handling_time>${PREPARO_FEED.max}</g:max_handling_time>`,
-      ...linhasFrete,
-    ];
-    return [`<item>\n      ${linhas.join("\n      ")}\n    </item>`];
+    return ORDEM_TIPOS.map((t) => {
+      const preco = precoDoModelo(m, desenho, t);
+      const md = medidas[t];
+      const tamanho = TIPOS_CADEIRA[t].curto;
+      const titulo = `Cadeira de praia ${t === "infantil" ? "infantil " : t === "reclinavel" ? "reclinável 8 posições " : ""}${m.nome} trançada à mão`;
+      const medidasTxt =
+        ` Tamanho ${tamanho.toLowerCase()}: altura ${md.altura}, largura ${md.largura}, profundidade ${md.profundidade}, aguenta ${md.capacidade}.` +
+        (t === "normal" ? "" : " A foto mostra a cadeira normal; o trançado e as cores são os mesmos.");
+      const linhas = [
+        // the normal chair keeps the id it always had (its history in Merchant Center)
+        `<g:id>${esc(t === "normal" ? p.slug : `${p.slug}-${t}`)}</g:id>`,
+        `<g:item_group_id>${esc(p.slug)}</g:item_group_id>`,
+        `<g:title>${esc(titulo)}</g:title>`,
+        `<g:description>${esc(descricao + medidasTxt)}</g:description>`,
+        `<g:link>${esc(urlComTamanho(`${SITE_URL}/cadeira/${p.slug}`, t))}</g:link>`,
+        `<g:image_link>${esc(abs(capa))}</g:image_link>`,
+        ...fotos.map((f) => `<g:additional_image_link>${esc(abs(f))}</g:additional_image_link>`),
+        "<g:availability>in_stock</g:availability>",
+        "<g:condition>new</g:condition>",
+        `<g:price>${brl(preco)}</g:price>`,
+        ...(semana && bf
+          ? [
+              `<g:sale_price>${brl(Math.round(preco * (1 - bf.percentual / 100) * 100) / 100)}</g:sale_price>`,
+              `<g:sale_price_effective_date>${periodo}</g:sale_price_effective_date>`,
+            ]
+          : []),
+        "<g:brand>SentArte</g:brand>",
+        "<g:identifier_exists>no</g:identifier_exists>",
+        `<g:product_type>${esc(tipo)}</g:product_type>`,
+        // Furniture > Outdoor Furniture > Outdoor Seating > Outdoor Chairs (Google taxonomy)
+        "<g:google_product_category>6828</g:google_product_category>",
+        `<g:size>${esc(tamanho)}</g:size>`,
+        "<g:is_bundle>no</g:is_bundle>",
+        // made to order: production + posting before the carrier's own time
+        `<g:min_handling_time>${PREPARO_FEED.min}</g:min_handling_time>`,
+        `<g:max_handling_time>${PREPARO_FEED.max}</g:max_handling_time>`,
+        ...linhasFrete[t],
+      ];
+      return `<item>\n      ${linhas.join("\n      ")}\n    </item>`;
+    });
   });
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
