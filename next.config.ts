@@ -57,7 +57,20 @@ const nextConfig: NextConfig = {
   // app/admin/actions.ts) -- a phone/export photo easily clears a few MB.
   // Browsers still request /favicon.ico directly; serve the generated app/icon.
   async rewrites() {
-    return [{ source: "/favicon.ico", destination: "/icon" }];
+    return {
+      // Google Shopping size variants (/cadeira/<slug>?tamanho=infantil|reclinavel):
+      // serve the pre-rendered page of that size, so the server HTML shows the
+      // feed's price instead of the normal chair's until JS runs (2026-12-11).
+      beforeFiles: [
+        {
+          source: "/cadeira/:slug",
+          has: [{ type: "query", key: "tamanho", value: "(?<tipo>infantil|reclinavel)" }],
+          destination: "/cadeira/:slug/tamanho/:tipo",
+        },
+      ],
+      afterFiles: [{ source: "/favicon.ico", destination: "/icon" }],
+      fallback: [],
+    };
   },
   experimental: {
     serverActions: {

@@ -11,7 +11,7 @@ import { VagasSemana } from "@/components/vagas-semana";
 import { PrevisaoEntrega } from "@/components/previsao-entrega";
 import { WeavePattern } from "@/components/weave-pattern";
 import { ChevronDownIcon, WhatsAppIcon } from "@/components/icons";
-import { formatBRL, PARCELAS_MAX, precoCadeira, rotulosInclui, precoPix, PRAZO_PRODUCAO_DIAS_UTEIS } from "@/lib/offer";
+import { formatBRL, PARCELAS_MAX, precoCadeira, rotulosInclui, precoPix, PRAZO_PRODUCAO_DIAS_UTEIS, type TipoCadeira } from "@/lib/offer";
 import { EscolhaTamanho, EscolhaTassel, Passo, ResumoCadeira } from "@/components/escolhas-cadeira";
 import { useCart } from "@/lib/cart-context";
 import { useEscolhaModelo } from "@/lib/use-escolha-modelo";
@@ -37,6 +37,7 @@ export function ProdutoCompra({
   categoriaSlug,
   whatsappNumero,
   slug,
+  tipoInicial,
 }: {
   slug: string;
   modelo: Modelo;
@@ -44,8 +45,9 @@ export function ProdutoCompra({
   categoria: string;
   categoriaSlug: string;
   whatsappNumero: string;
+  tipoInicial?: TipoCadeira;
 }) {
-  const e = useEscolhaModelo({ modelo, personalizado, categoria, categoriaSlug, tamanhoNaUrl: true });
+  const e = useEscolhaModelo({ modelo, personalizado, categoria, categoriaSlug, tamanhoNaUrl: true, tipoInicial });
   const bf = useBlackFriday();
   const precoBf = precoBlackFriday(e.preco, bf);
   const { comprarAgora } = useCart();

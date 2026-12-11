@@ -17,6 +17,7 @@ export function useEscolhaModelo({
   categoria,
   categoriaSlug,
   tamanhoNaUrl = false,
+  tipoInicial = "normal",
 }: {
   modelo: Modelo;
   personalizado?: Modelo;
@@ -24,6 +25,8 @@ export function useEscolhaModelo({
   categoriaSlug: string;
   /** product page: open on the size in `?tamanho=` (Google Shopping variant links) and keep the link in step with the choice */
   tamanhoNaUrl?: boolean;
+  /** size already in the server HTML (/cadeira/<slug>?tamanho=… is rewritten to a pre-rendered page per size) */
+  tipoInicial?: TipoCadeira;
 }) {
   // What the chair in the photo comes with (admin, 2026-11-03): always in the price.
   const inclui = categoriaSlug === CATEGORIA_COM_PRECO ? modelo.inclui : undefined;
@@ -39,7 +42,7 @@ export function useEscolhaModelo({
   const madeira = madeiraEscolha || madeiraInclusa;
   const setMadeira = (m: boolean) => setMadeiraEscolha(m);
   // Chair size + tassels on every catalog chair (user 2026-11-14: "infantil, normal ou 8 posições… tassel, braço de madeira").
-  const [tipo, setTipoEscolha] = useState<TipoCadeira>("normal");
+  const [tipo, setTipoEscolha] = useState<TipoCadeira>(tipoInicial);
   // read after mount: the page is pre-rendered (same HTML for every size)
   useEffect(() => {
     if (!tamanhoNaUrl) return;
