@@ -5,7 +5,7 @@ import { rotuloDesconto } from "@/lib/cupom";
 import { redisAtivo } from "@/lib/redis";
 import { hojeBR, naBlackFriday } from "@/lib/black-friday";
 import { configBlackFriday, listarCupons, motivoInvalido } from "@/lib/cupons-store";
-import { DIAS_SEMANA, estadoSemanal, lerConfigSemanal } from "@/lib/cadeira-semana";
+import { DIAS_SEMANA, diasDeEnvio, estadoSemanal, lerConfigSemanal, nomesDosDias } from "@/lib/cadeira-semana";
 import { mandarCampanhaAction, removerAssinanteAction, salvarBoasVindasAction, salvarSemanalAction, testeSemanalAction } from "../../actions";
 import { AdminForm, BotaoExcluir, Card, Field, SaveButton } from "../../_ui";
 import { inputClass } from "../../_classes";
@@ -165,8 +165,8 @@ export default async function Campanhas() {
       </Card>
 
       <Card
-        titulo="Cadeira da semana (automático)"
-        descricao="Uma vez por semana, uma cadeira vai sozinha para a lista por e-mail, com foto, preços dos 3 tamanhos e a oferta. Uma de cada vez, até passar por todas; depois começa de novo."
+        titulo="Cadeira da vez (automático)"
+        descricao="Uma cadeira vai sozinha para a lista por e-mail, com foto, preços dos 3 tamanhos, a oferta e mais 3 cadeiras. Os tipos se revezam (boho, desenho, time…) até passar por todas; depois começa de novo. De 1 a 25 de dezembro o e-mail fica de Natal e oferece o cupom de Natal."
         acao={
           cfgSemanal.ligado ? (
             <span className="rounded-full bg-verde px-3 py-1 text-xs font-semibold text-paper">Ligado</span>
@@ -178,7 +178,7 @@ export default async function Campanhas() {
         {semanal.proxima ? (
           <p className="mb-4 rounded-xl bg-canvas px-4 py-3 text-sm text-ink">
             Próxima: <strong className="font-semibold">{semanal.proxima.base.nome}</strong>
-            {cfgSemanal.ligado ? `, na ${DIAS_SEMANA[cfgSemanal.dia]} a partir das 9h` : ""}. Já foram {semanal.feitas} de {semanal.total} cadeiras nesta volta.
+            {cfgSemanal.ligado ? `. Sai ${nomesDosDias(diasDeEnvio(cfgSemanal)).replace(/(segunda|terça|quarta|quinta|sexta)/g, "$1-feira")} a partir das 9h` : ""}. Já foram {semanal.feitas} de {semanal.total} cadeiras nesta volta.
             {n === 0 ? " Enquanto ninguém estiver na lista, nada sai." : ""}
           </p>
         ) : null}
@@ -186,11 +186,11 @@ export default async function Campanhas() {
           <label className="flex items-start gap-3">
             <input name="ligado" type="checkbox" defaultChecked={cfgSemanal.ligado} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--wood)]" />
             <span className="text-sm text-ink">
-              <strong className="font-semibold">Mandar a cadeira da semana sozinho.</strong> Sai do seu Gmail, para quem está na lista, com o link para sair da lista.
+              <strong className="font-semibold">Mandar a cadeira da vez sozinho.</strong> Sai do seu Gmail, para quem está na lista, com o link para sair da lista.
             </span>
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Dia da semana">
+            <Field label="Dia da semana (o ano todo)">
               <select name="dia" defaultValue={cfgSemanal.dia} className={inputClass}>
                 {DIAS_SEMANA.map((d, i) => (
                   <option key={d} value={i}>
@@ -199,9 +199,9 @@ export default async function Campanhas() {
                 ))}
               </select>
             </Field>
-            <Field label="Oferta do e-mail" dica="Vazio: avisa o desconto que já entra sozinho no carrinho.">
+            <Field label="Oferta do e-mail" dica="Vazio: no Natal, o cupom de Natal (10%); no resto do ano, o desconto que já entra sozinho no carrinho.">
               <select name="cupom" defaultValue={cfgSemanal.cupom ?? ""} className={inputClass}>
-                <option value="">O desconto automático do site</option>
+                <option value="">Automático (Natal: cupom de Natal)</option>
                 {cupons.map((c) => {
                   const m = motivoInvalido(c);
                   return (
@@ -215,6 +215,18 @@ export default async function Campanhas() {
               </select>
             </Field>
           </div>
+          <fieldset className="rounded-xl bg-canvas px-4 py-3 text-sm">
+            <legend className="sr-only">Dias no Natal</legend>
+            <p className="font-semibold text-ink">Dias no Natal (1 a 25 de dezembro)</p>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                <label key={d} className="flex items-center gap-2">
+                  <input type="checkbox" name="diasNatal" value={d} defaultChecked={(cfgSemanal.diasNatal ?? []).includes(d)} className="h-4 w-4 accent-[var(--wood)]" />
+                  {DIAS_SEMANA[d][0].toUpperCase() + DIAS_SEMANA[d].slice(1)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <SaveButton>Salvar</SaveButton>
         </AdminForm>
         <AdminForm action={testeSemanalAction} className="mt-3">

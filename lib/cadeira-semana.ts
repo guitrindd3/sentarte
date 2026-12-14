@@ -1,36 +1,47 @@
 import "server-only";
-import { criarCampanha, emailDaCampanha, type Campanha } from "./campanhas";
+import { criarCampanha, emailDaCampanha } from "./campanhas";
+import type { SiteContent } from "./content-schema";
 import { getContent } from "./content-store";
 import { rotuloDesconto } from "./cupom";
 import { cuponsAutomaticos, listarCupons, motivoInvalido } from "./cupons-store";
 import { diaBR } from "./estatisticas";
 import { grupoDoModelo } from "./grupos";
 import { listarAssinantes } from "./lista-email";
+import { CODIGO_NATAL, NATAL_ATE, naEpocaDeNatal, PERCENTUAL_NATAL } from "./natal";
 import { SITE_URL } from "./nav";
 import { ORDEM_TIPOS, precoDoModelo, TIPOS_CADEIRA } from "./offer";
 import { produtosDaLoja, type Grupo, type Produto } from "./produtos";
 import { redis, redisAtivo } from "./redis";
 
-// "Cadeira da semana" (user 2026-12-14: "deixa rodando algo que de semana a
-// semana manda um email com ofertas... de uma em uma cadeira até fazer todas").
-// Once a week, on the day picked in /admin/campanhas (Thursday by default, from
-// 9h Brasília), one chair goes to the e-mail list as a normal campaign (same
-// queue, Gmail limit and unsubscribe link as lib/campanhas.ts). The chairs take
-// turns, mixing the groups, until every chair with a photo has gone; then the
-// round starts again. The offer is the coupon picked in the admin, or else the
-// automatic one that's already in everyone's cart. Runs from the daily cron and
-// site visits (lib/lembretes.ts talvezRodarLembretes); a weekly Redis key makes
-// it go only once.
+// "Cadeira da vez" e-mail to the list (user 2026-12-14: "deixa rodando algo
+// que de semana a semana manda um email com ofertas... de uma em uma cadeira
+// até fazer todas"; "tem que mudar toda vez... hoje uma de time, amanhã outra
+// boho"; "como estamos em natal... 2 a 3 dias da semana, dia sim dia não").
+// On the days in `semanal:config` (normally one weekday; from 1 to 25 December
+// `diasNatal`, Mon/Wed/Fri), from 9h Brasília, ONE chair goes to the e-mail
+// list as a normal campaign (same queue, Gmail limit and unsubscribe link as
+// lib/campanhas.ts). Chairs take turns with the groups alternating (boho, a
+// desenho, a team…) until every chair with a photo has gone; then a new round.
+// In December the e-mail wears Christmas colours and offers NATALNASENTARTE10.
+// Runs from the daily cron and site visits (lib/lembretes.ts
+// talvezRodarLembretes); a per-day Redis key makes it go once.
 
 const K = {
   config: "semanal:config",
   enviadas: "semanal:enviadas",
   historico: "semanal:historico",
-  semana: (s: string) => `semanal:semana:${s}`,
+  dia: (d: string) => `semanal:dia:${d}`,
 };
 
-export type ConfigSemanal = { ligado: boolean; /** 0 = domingo … 6 = sábado */ dia: number; cupom?: string };
-const PADRAO: ConfigSemanal = { ligado: true, dia: 4 };
+export type ConfigSemanal = {
+  ligado: boolean;
+  /** 0 = domingo … 6 = sábado: the day outside Christmas. */
+  dia: number;
+  /** Days from 1 to 25 December (Mon/Wed/Fri by default). */
+  diasNatal?: number[];
+  cupom?: string;
+};
+const PADRAO: ConfigSemanal = { ligado: true, dia: 4, diasNatal: [1, 3, 5] };
 export const DIAS_SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const HORA_MIN = 9;
 
@@ -48,16 +59,21 @@ export async function salvarConfigSemanal(c: ConfigSemanal) {
 
 const diaDaSemana = (dia: string) => new Date(`${dia}T12:00:00Z`).getUTCDay();
 const horaBR = () => Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Sao_Paulo" }).format(new Date()));
-/** The Monday (YYYY-MM-DD) of this day's week: the "already sent" key. */
-function segundaDa(dia: string) {
-  const d = new Date(`${dia}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return d.toISOString().slice(0, 10);
+
+/** The weekdays it sends on, on this date (Christmas has its own). */
+export function diasDeEnvio(cfg: ConfigSemanal, hoje = diaBR()) {
+  return naEpocaDeNatal(hoje) && cfg.diasNatal?.length ? cfg.diasNatal : [cfg.dia];
 }
+
+/** "segunda, quarta e sexta" */
+export const nomesDosDias = (dias: number[]) => {
+  const n = [...dias].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DIAS_SEMANA[d]);
+  return n.length > 1 ? `${n.slice(0, -1).join(", ")} e ${n.at(-1)}` : (n[0] ?? "");
+};
 
 const ORDEM_GRUPOS: Grupo[] = ["outros", "boho", "desenhos", "times", "eventos"];
 
-/** Every chair with a photo, the groups taking turns (a plain one, a boho, a desenho, a team…). */
+/** Every chair with a photo, the groups taking turns (a boho, a desenho, a team…). */
 export function ordemDasCadeiras(produtos: Produto[]) {
   const filas = ORDEM_GRUPOS.map((g) => produtos.filter((p) => p.grupo === g && p.base.imagemUrl));
   const ordem: Produto[] = [];
@@ -82,82 +98,209 @@ export async function estadoSemanal(): Promise<EstadoSemanal> {
   return { proxima: restantes[0] ?? ordem[0] ?? null, feitas: ordem.length - restantes.length, total: ordem.length, historico };
 }
 
+// --- the e-mail -------------------------------------------------------------------
+
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const abs = (u: string) => (/^https?:\/\//.test(u) ? u : `${SITE_URL}${u.startsWith("/") ? "" : "/"}${u}`);
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const dataBR = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
 
-/** The offer line: the coupon picked in the admin, else the automatic one already in the cart. */
-async function ofertaDaSemana(cfg: ConfigSemanal): Promise<string | null> {
+type Oferta = {
+  /** "NATALNASENTARTE10" when it has to be typed; none when it enters the cart by itself. */
+  codigo?: string;
+  rotulo: string;
+  /** "em qualquer cadeira" / "levando 3 cadeiras ou mais" */
+  condicao: string;
+  validade?: string;
+  /** % off one chair, to show the price with it. */
+  percentualUmaCadeira?: number;
+};
+
+/** The coupon picked in the admin, else the Christmas one in December, else the automatic one. */
+async function ofertaDoDia(cfg: ConfigSemanal, natal: boolean, hoje: string): Promise<Oferta | null> {
   if (cfg.cupom) {
     const c = (await listarCupons()).find((x) => x.codigo === cfg.cupom && !x.vale);
     if (c && !motivoInvalido(c)) {
-      const ate = c.validoAte ? `, até ${c.validoAte.split("-").reverse().join("/")}` : "";
-      const cond = c.minCadeiras > 1 ? ` levando ${c.minCadeiras} cadeiras ou mais` : "";
-      return c.automatico
-        ? `Oferta da semana: ${rotuloDesconto(c)} de desconto${cond}, que já entra sozinho no carrinho${ate}.`
-        : `Oferta da semana: use o cupom ${c.codigo} e ganhe ${rotuloDesconto(c)} de desconto${cond}${ate}.`;
+      return {
+        codigo: c.automatico ? undefined : c.codigo,
+        rotulo: rotuloDesconto(c),
+        condicao: c.minCadeiras > 1 ? `levando ${c.minCadeiras} cadeiras ou mais` : "em qualquer cadeira",
+        validade: c.validoAte ? `até ${dataBR(c.validoAte)}` : undefined,
+        percentualUmaCadeira: c.tipo === "percentual" && c.minCadeiras <= 1 ? c.valor : undefined,
+      };
     }
+  }
+  if (natal) {
+    return { codigo: CODIGO_NATAL, rotulo: `${PERCENTUAL_NATAL}%`, condicao: "em qualquer cadeira", validade: `até ${dataBR(`${hoje.slice(0, 4)}-${NATAL_ATE}`)}`, percentualUmaCadeira: PERCENTUAL_NATAL };
   }
   const auto = (await cuponsAutomaticos()).filter((c) => !c.vale).sort((a, b) => a.minCadeiras - b.minCadeiras)[0];
   if (!auto) return null;
-  return auto.minCadeiras > 1
-    ? `Levando ${auto.minCadeiras} cadeiras ou mais, o desconto de ${rotuloDesconto(auto)} já entra sozinho no carrinho.`
-    : `Comprando pelo site, o desconto de ${rotuloDesconto(auto)} já entra sozinho no carrinho.`;
+  return {
+    rotulo: rotuloDesconto(auto),
+    condicao: auto.minCadeiras > 1 ? `levando ${auto.minCadeiras} cadeiras ou mais` : "em qualquer cadeira",
+    percentualUmaCadeira: auto.tipo === "percentual" && auto.minCadeiras <= 1 ? auto.valor : undefined,
+  };
 }
 
-/** The campaign for this chair (also the admin's "mandar um teste"). */
-export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal) {
+const ASSUNTOS_NATAL = [
+  (n: string) => `🎄 A cadeira de Natal de hoje, {nome}: ${n}`,
+  (n: string) => `🎁 Presente que dura verões: cadeira ${n}`,
+  (n: string) => `🎄 ${n}, trançada à mão para o seu Natal`,
+];
+const ASSUNTOS = [
+  (n: string) => `A cadeira da vez, {nome}: ${n}`,
+  (n: string) => `Conheça a ${n}, trançada à mão no ateliê`,
+  (n: string) => `☀️ ${n}: a próxima cadeira do seu verão`,
+];
+
+type Tema = { fundo: string; faixa: string; faixaTexto: string; destaque: string; botao: string; papel: string; linha: string; suave: string };
+const TEMA_NATAL: Tema = { fundo: "#f4efe6", faixa: "#1d4a36", faixaTexto: "#f6e7c1", destaque: "#a3262a", botao: "#1f9d55", papel: "#fffdf8", linha: "#e3d3b4", suave: "#5c584f" };
+const TEMA: Tema = { fundo: "#faf7f2", faixa: "#241c14", faixaTexto: "#f4ead8", destaque: "#8a5a2b", botao: "#1f9d55", papel: "#fffefb", linha: "#d9c9ac", suave: "#5c584f" };
+
+/** The whole e-mail for this chair, with `{nome}` and `{sair}` left to fill per person. */
+export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal, content: SiteContent, vez = 0, hoje = diaBR()) {
+  const natal = naEpocaDeNatal(hoje);
+  const t = natal ? TEMA_NATAL : TEMA;
   const m = p.base;
   const desenho = grupoDoModelo(m) === "desenhos";
-  const oferta = await ofertaDaSemana(cfg);
-  const descricao = m.descricao?.trim().replace(/\s*\n\s*/g, " ");
+  const oferta = await ofertaDoDia(cfg, natal, hoje);
+  const link = `${SITE_URL}/cadeira/${p.slug}`;
+  const descricao = m.descricao?.trim().replace(/\s*\n\s*/g, " ") || "Trançada à mão em corda náutica sobre estrutura de alumínio, do jeito que sai do nosso ateliê.";
+  const assunto = (natal ? ASSUNTOS_NATAL : ASSUNTOS)[vez % 3](m.nome);
+  const abertura = natal
+    ? `Oi, {nome}! Natal na praia pede cadeira nova. A escolhida de hoje é a ${m.nome}.`
+    : `Oi, {nome}! A cadeira da vez no Ateliê SentArte é a ${m.nome}.`;
+  const fecho = desenho ? "" : "Quer o nome de alguém trançado no encosto? É só escolher \"Personalizado\" na página dela.";
+  const tamanhos = ORDEM_TIPOS.map((tipo) => {
+    const preco = precoDoModelo(m, desenho, tipo);
+    const com = oferta?.percentualUmaCadeira ? Math.round(preco * (1 - oferta.percentualUmaCadeira / 100) * 100) / 100 : null;
+    return { rotulo: TIPOS_CADEIRA[tipo].curto, preco, com };
+  });
+  const ordem = ordemDasCadeiras(produtosDaLoja(content));
+  const i = ordem.findIndex((x) => x.slug === p.slug);
+  const outras = [1, 2, 3].map((k) => ordem[(i + k) % ordem.length]).filter((x) => x && x.slug !== p.slug);
+  const insta = content.site.instagramHandle?.replace(/^@/, "");
+  const zap = content.site.whatsappNumero?.replace(/\D/g, "");
+
+  const linhaOferta = oferta
+    ? oferta.codigo
+      ? `Use o cupom ${oferta.codigo}: ${oferta.rotulo} de desconto ${oferta.condicao}${oferta.validade ? `, ${oferta.validade}` : ""}.`
+      : `${oferta.rotulo} de desconto ${oferta.condicao}, que já entra sozinho no carrinho.`
+    : "";
+
   const texto = [
-    `Oi, {nome}! A cadeira desta semana no Ateliê SentArte é a ${m.nome}.`,
-    descricao || `Trançada à mão em corda náutica sobre estrutura de alumínio, do jeitinho que sai do nosso ateliê.`,
-    desenho ? "" : "Ela também pode levar um nome trançado no encosto, para ficar só sua.",
-    oferta ?? "",
-    "Ela vem em três tamanhos:",
+    abertura,
+    "",
+    descricao,
+    "",
+    ...tamanhos.map((x) => `- ${x.rotulo}: ${brl(x.preco)}${x.com ? ` (${brl(x.com)} com o desconto)` : ""}`),
+    "",
+    linhaOferta,
+    fecho,
+    "",
+    `Ver a cadeira: ${link}`,
+    natal ? `\nPresente de última hora? O vale-presente chega na hora, por e-mail: ${SITE_URL}/vale-presente` : "",
+    "",
+    "Ateliê SentArte",
+    SITE_URL,
+    "",
+    "Não quer mais receber estes e-mails? {sair}",
   ]
+    .filter((l, k, a) => l !== "" || a[k - 1] !== "")
+    .join("\n");
+
+  const luzes = natal
+    ? `<tr><td style="background:${t.faixa};padding:10px 0 0;text-align:center;font-size:0;line-height:0">${Array.from({ length: 13 }, (_, k) => `<span style="display:inline-block;width:9px;height:9px;margin:0 9px;border-radius:50%;background:${["#e8b64c", "#c8343a", "#f6e7c1", "#5fae6a"][k % 4]}"></span>`).join("")}</td></tr>`
+    : "";
+  const cabecalho = natal
+    ? `<tr><td style="background:${t.faixa};padding:14px 28px 18px;text-align:center;font-family:Georgia,'Times New Roman',serif;color:${t.faixaTexto}"><div style="font-size:13px;letter-spacing:2px">Ateliê SentArte</div><div style="font-size:26px;margin-top:4px">Feliz Natal 🎄</div></td></tr>`
+    : `<tr><td style="background:${t.faixa};padding:18px 28px;text-align:center;font-family:Georgia,'Times New Roman',serif;color:${t.faixaTexto};font-size:20px;letter-spacing:1px">Ateliê SentArte</td></tr>`;
+  const caixaOferta = oferta
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 4px"><tr><td style="border:2px dashed ${natal ? "#c9a24a" : t.linha};background:${natal ? "#fbf3e1" : "#f6efe3"};border-radius:12px;padding:16px 18px;text-align:center">
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;color:${t.destaque}">${esc(oferta.rotulo)} de desconto</div>
+<div style="margin-top:4px;font-size:14px;color:${t.suave}">${esc(oferta.condicao)}${oferta.validade ? `, ${esc(oferta.validade)}` : ""}</div>
+${oferta.codigo ? `<div style="margin-top:10px"><span style="display:inline-block;background:#ffffff;border:1px solid ${t.linha};border-radius:8px;padding:8px 14px;font-family:'Courier New',monospace;font-size:17px;font-weight:bold;letter-spacing:1px;color:#241f1a">${esc(oferta.codigo)}</span></div><div style="margin-top:6px;font-size:12px;color:${t.suave}">Digite no carrinho, em "Tem cupom de desconto?"</div>` : `<div style="margin-top:6px;font-size:12px;color:${t.suave}">Já entra sozinho no carrinho.</div>`}
+</td></tr></table>`
+    : "";
+  const tabelaTamanhos = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0"><tr>${tamanhos
+    .map(
+      (x) => `<td width="33%" valign="top" style="padding:0 4px"><div style="border:1px solid ${t.linha};border-radius:10px;padding:12px 6px;text-align:center;background:#ffffff">
+<div style="font-size:12px;color:${t.suave}">${esc(x.rotulo)}</div>
+${x.com ? `<div style="font-size:12px;color:${t.suave};text-decoration:line-through;margin-top:4px">${brl(x.preco)}</div><div style="font-size:17px;font-weight:bold;color:${t.destaque}">${brl(x.com)}</div>` : `<div style="font-size:17px;font-weight:bold;color:#241f1a;margin-top:4px">${brl(x.preco)}</div>`}
+</div></td>`
+    )
+    .join("")}</tr></table>`;
+  const blocoOutras = outras.length
+    ? `<tr><td style="padding:6px 24px 22px"><div style="font-family:Georgia,'Times New Roman',serif;font-size:18px;color:#241f1a;margin:0 4px 10px">Outras que estão saindo do ateliê</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${outras
+        .map(
+          (o) => `<td width="33%" valign="top" style="padding:0 4px"><a href="${SITE_URL}/cadeira/${o.slug}" style="text-decoration:none;color:#241f1a"><img src="${esc(abs(o.base.imagemUrl!))}" alt="${esc(o.base.nome)}" width="160" style="display:block;width:100%;height:auto;border-radius:8px;border:0"><div style="font-size:13px;margin-top:6px">${esc(o.base.nome)}</div></a></td>`
+        )
+        .join("")}</tr></table></td></tr>`
+    : "";
+  const blocoVale = natal
+    ? `<tr><td style="padding:0 28px 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${t.faixa};border-radius:12px;padding:16px 18px;color:${t.faixaTexto};font-size:14px;line-height:1.5">🎁 <strong>Presente de última hora?</strong> O vale-presente chega na hora, por e-mail, e a pessoa escolhe a cadeira que quiser. <a href="${SITE_URL}/vale-presente" style="color:#f6e7c1;font-weight:bold">Ver os vales</a></td></tr></table></td></tr>`
+    : "";
+  const redes = [insta ? `<a href="https://instagram.com/${esc(insta)}" style="color:${t.suave}">Instagram</a>` : "", zap ? `<a href="https://wa.me/${zap}" style="color:${t.suave}">WhatsApp</a>` : "", `<a href="${SITE_URL}" style="color:${t.suave}">sentarte.com.br</a>`]
     .filter(Boolean)
-    .join("\n\n");
-  const itens = ORDEM_TIPOS.map((t) => `${TIPOS_CADEIRA[t].rotulo}: ${brl(precoDoModelo(m, desenho, t))}`);
-  return {
-    assunto: `Cadeira da semana: ${m.nome}`,
-    texto,
-    botaoTexto: "Ver a cadeira",
-    botaoLink: `/cadeira/${p.slug}`,
-    imagem: m.imagemUrl ? abs(m.imagemUrl) : undefined,
-    itens,
-  } satisfies Pick<Campanha, "assunto" | "texto" | "botaoTexto" | "botaoLink" | "imagem" | "itens">;
+    .join(" &nbsp;·&nbsp; ");
+  const previa = natal ? `${m.nome} com ${PERCENTUAL_NATAL}% no Natal. Trançada à mão, enviamos para todo o Brasil.` : `${m.nome}, trançada à mão no ateliê. Enviamos para todo o Brasil.`;
+
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(assunto)}</title></head>
+<body style="margin:0;background:${t.fundo};font-family:Arial,Helvetica,sans-serif;color:#241f1a">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(previa)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${t.fundo};padding:20px 10px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${t.papel};border-radius:16px;overflow:hidden;border:1px solid ${t.linha}">
+${luzes}
+${cabecalho}
+<tr><td style="padding:0"><a href="${link}"><img src="${esc(abs(m.imagemUrl!))}" alt="Cadeira ${esc(m.nome)}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0"></a></td></tr>
+<tr><td style="padding:24px 28px 8px;font-size:15px;line-height:1.6">
+<div style="font-size:13px;color:${t.destaque};font-weight:bold">${natal ? "Cadeira de Natal do dia" : "A cadeira da vez"}</div>
+<h1 style="margin:4px 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:30px;line-height:1.15;color:#241f1a">${esc(m.nome)}</h1>
+<p style="margin:0 0 10px">${esc(abertura)}</p>
+<p style="margin:0;color:#3d372f">${esc(descricao)}</p>
+${tabelaTamanhos}
+${caixaOferta}
+${fecho ? `<p style="margin:16px 0 0;font-size:14px;color:${t.suave}">${esc(fecho)}</p>` : ""}
+<p style="margin:22px 0 24px;text-align:center"><a href="${link}" style="display:inline-block;background:${t.botao};color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:15px 34px;border-radius:999px">Quero essa cadeira</a></p>
+</td></tr>
+${blocoVale}
+${blocoOutras}
+<tr><td style="padding:16px 28px 20px;border-top:1px solid ${t.linha};text-align:center;font-size:12px;line-height:1.7;color:${t.suave}">
+Feita à mão no Ateliê SentArte, enviamos para todo o Brasil.<br>${redes}<br>
+Você recebe este e-mail porque pediu novidades e cupons do ateliê. <a href="{sair}" style="color:${t.suave}">Não quero mais receber</a>
+</td></tr>
+</table></td></tr></table></body></html>`;
+
+  return { assunto, texto: `Cadeira da vez: ${m.nome}`, textoPronto: texto, html, botaoLink: `/cadeira/${p.slug}` };
 }
 
-/** Preview of next week's e-mail for one address. */
+/** Preview of the next e-mail for one address (admin "mandar um teste"). */
 export async function exemploSemanal(email: string) {
-  const [cfg, estado] = await Promise.all([lerConfigSemanal(), estadoSemanal()]);
+  const [cfg, estado, content] = await Promise.all([lerConfigSemanal(), estadoSemanal(), getContent()]);
   if (!estado.proxima) return null;
-  return emailDaCampanha(await campanhaDaCadeira(estado.proxima, cfg), { email, nome: "Maria" });
+  return emailDaCampanha(await campanhaDaCadeira(estado.proxima, cfg, content, estado.feitas), { email, nome: "Maria" });
 }
 
 let ultimaTentativa = 0;
 
-/** Called from the reminders' run: queues this week's chair when it's due. Cheap otherwise. */
+/** Called from the reminders' run: queues today's chair when it's a sending day. Cheap otherwise. */
 export async function talvezCadeiraDaSemana(): Promise<void> {
   if (!redisAtivo() || Date.now() - ultimaTentativa < 10 * 60_000) return;
   ultimaTentativa = Date.now();
   const cfg = await lerConfigSemanal();
   if (!cfg.ligado) return;
   const hoje = diaBR();
-  // from the picked day on (a missed Thursday still goes on Friday), never before 9h
-  if ((diaDaSemana(hoje) + 6) % 7 < (cfg.dia + 6) % 7 || horaBR() < HORA_MIN) return;
-  const semana = segundaDa(hoje);
-  const [ja] = (await redis([["GET", K.semana(semana)]])) as (string | null)[];
+  if (!diasDeEnvio(cfg, hoje).includes(diaDaSemana(hoje)) || horaBR() < HORA_MIN) return;
+  const [ja] = (await redis([["GET", K.dia(hoje)]])) as (string | null)[];
   if (ja) return;
   if (!(await listarAssinantes()).length) return;
-  const ordem = ordemDasCadeiras(produtosDaLoja(await getContent()));
+  const content = await getContent();
+  const ordem = ordemDasCadeiras(produtosDaLoja(content));
   if (!ordem.length) return;
-  const [vez] = await redis([["SET", K.semana(semana), "enviando", "NX", "EX", 14 * 24 * 3600]]);
+  const [vez] = await redis([["SET", K.dia(hoje), "enviando", "NX", "EX", 3 * 24 * 3600]]);
   if (vez !== "OK") return;
   try {
-    const [enviadas] = (await redis([["SMEMBERS", K.enviadas]])) as string[][];
+    const [enviadas, total] = (await redis([["SMEMBERS", K.enviadas], ["LLEN", K.historico]])) as [string[], number];
     const feitas = new Set(enviadas ?? []);
     let p = ordem.find((x) => !feitas.has(x.slug));
     if (!p) {
@@ -165,16 +308,16 @@ export async function talvezCadeiraDaSemana(): Promise<void> {
       await redis([["DEL", K.enviadas]]);
       p = ordem[0];
     }
-    const c = await criarCampanha(await campanhaDaCadeira(p, cfg));
+    const c = await criarCampanha(await campanhaDaCadeira(p, cfg, content, Number(total) || 0, hoje));
     await redis([
       ["SADD", K.enviadas, p.slug],
       ["LPUSH", K.historico, JSON.stringify({ em: Date.now(), slug: p.slug, nome: p.base.nome, campanha: c.id })],
-      ["LTRIM", K.historico, 0, 51],
-      ["SET", K.semana(semana), c.id, "EX", 14 * 24 * 3600],
+      ["LTRIM", K.historico, 0, 199],
+      ["SET", K.dia(hoje), c.id, "EX", 3 * 24 * 3600],
     ]);
   } catch (err) {
-    // let a later visit try again this week
-    await redis([["DEL", K.semana(semana)]]).catch(() => {});
+    // let a later run try again today
+    await redis([["DEL", K.dia(hoje)]]).catch(() => {});
     throw err;
   }
 }
