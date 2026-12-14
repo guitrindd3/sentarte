@@ -35,6 +35,9 @@ export type Campanha = {
   fim?: number;
   /** Sent only to part of the list (e.g. a collection's waiting list). */
   publico?: string;
+  /** Weekly chair (lib/cadeira-semana.ts): photo on top and the size/price lines. */
+  imagem?: string;
+  itens?: string[];
 };
 
 const primeiroNome = (n?: string) => n?.trim().split(/\s+/)[0] ?? "";
@@ -53,7 +56,7 @@ export function linkDoBotao(link?: string) {
   return SITE_URL;
 }
 
-export function emailDaCampanha(c: Pick<Campanha, "assunto" | "texto" | "botaoTexto" | "botaoLink">, para: Pick<Assinante, "email" | "nome">) {
+export function emailDaCampanha(c: Pick<Campanha, "assunto" | "texto" | "botaoTexto" | "botaoLink" | "imagem" | "itens">, para: Pick<Assinante, "email" | "nome">) {
   const nome = primeiroNome(para.nome);
   const paragrafos = personalizar(c.texto, nome)
     .split(/\n\s*\n/)
@@ -63,12 +66,13 @@ export function emailDaCampanha(c: Pick<Campanha, "assunto" | "texto" | "botaoTe
   const m = montar(
     personalizar(c.assunto, nome),
     paragrafos,
-    [],
+    c.itens ?? [],
     { texto: c.botaoTexto?.trim() || "Ver as cadeiras", link: linkDoBotao(c.botaoLink) },
     [],
     "Você recebe este e-mail porque pediu novidades e cupons do Ateliê SentArte.",
     undefined,
-    sair
+    sair,
+    c.imagem ? { imagem: c.imagem, imagemLink: linkDoBotao(c.botaoLink), lista: true } : c.itens?.length ? { lista: true } : undefined
   );
   const cabecalhos = {
     "List-Unsubscribe": `<${sair.replace("/sair-da-lista?", "/api/sair?")}>`,
@@ -101,7 +105,7 @@ export function emailBoasVindas(nome: string, email: string, cupom: Pick<CupomDa
 // --- the queue -------------------------------------------------------------------------
 
 export async function criarCampanha(
-  dados: Pick<Campanha, "assunto" | "texto" | "botaoTexto" | "botaoLink">,
+  dados: Pick<Campanha, "assunto" | "texto" | "botaoTexto" | "botaoLink" | "imagem" | "itens">,
   /** Only these addresses (still on the list: whoever left is skipped). */
   so?: { emails: string[]; publico: string }
 ): Promise<Campanha> {

@@ -5,7 +5,8 @@ import { rotuloDesconto } from "@/lib/cupom";
 import { redisAtivo } from "@/lib/redis";
 import { hojeBR, naBlackFriday } from "@/lib/black-friday";
 import { configBlackFriday, listarCupons, motivoInvalido } from "@/lib/cupons-store";
-import { mandarCampanhaAction, removerAssinanteAction, salvarBoasVindasAction } from "../../actions";
+import { DIAS_SEMANA, estadoSemanal, lerConfigSemanal } from "@/lib/cadeira-semana";
+import { mandarCampanhaAction, removerAssinanteAction, salvarBoasVindasAction, salvarSemanalAction, testeSemanalAction } from "../../actions";
 import { AdminForm, BotaoExcluir, Card, Field, SaveButton } from "../../_ui";
 import { inputClass } from "../../_classes";
 
@@ -44,7 +45,7 @@ export default async function Campanhas() {
   if (!redisAtivo()) {
     return <Card titulo="Campanhas"><p className="text-sm text-ink-soft">O banco do painel não está ligado.</p></Card>;
   }
-  const [situacao, numeros, lista, campanhas, hoje, avisos, bf, todosCupons] = await Promise.all([
+  const [situacao, numeros, lista, campanhas, hoje, avisos, bf, todosCupons, semanal, cfgSemanal] = await Promise.all([
     situacaoJanela(),
     numerosBoasVindas(),
     listarAssinantes(),
@@ -53,6 +54,8 @@ export default async function Campanhas() {
     estadoAvisos(),
     configBlackFriday(),
     listarCupons(),
+    estadoSemanal(),
+    lerConfigSemanal(),
   ]);
   const cfg = situacao.cfg;
   // the atelier's own coupons the window can give (vales-presente are payments, not offers)
@@ -159,6 +162,69 @@ export default async function Campanhas() {
             : "Ninguém pegou o cupom ainda."}{" "}
           Se tiver outro cupom no carrinho, vale o que der mais desconto.
         </p>
+      </Card>
+
+      <Card
+        titulo="Cadeira da semana (automático)"
+        descricao="Uma vez por semana, uma cadeira vai sozinha para a lista por e-mail, com foto, preços dos 3 tamanhos e a oferta. Uma de cada vez, até passar por todas; depois começa de novo."
+        acao={
+          cfgSemanal.ligado ? (
+            <span className="rounded-full bg-verde px-3 py-1 text-xs font-semibold text-paper">Ligado</span>
+          ) : (
+            <span className="rounded-full bg-canvas-deep px-3 py-1 text-xs font-semibold text-ink">Desligado</span>
+          )
+        }
+      >
+        {semanal.proxima ? (
+          <p className="mb-4 rounded-xl bg-canvas px-4 py-3 text-sm text-ink">
+            Próxima: <strong className="font-semibold">{semanal.proxima.base.nome}</strong>
+            {cfgSemanal.ligado ? `, na ${DIAS_SEMANA[cfgSemanal.dia]} a partir das 9h` : ""}. Já foram {semanal.feitas} de {semanal.total} cadeiras nesta volta.
+            {n === 0 ? " Enquanto ninguém estiver na lista, nada sai." : ""}
+          </p>
+        ) : null}
+        <AdminForm action={salvarSemanalAction} className="space-y-4">
+          <label className="flex items-start gap-3">
+            <input name="ligado" type="checkbox" defaultChecked={cfgSemanal.ligado} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--wood)]" />
+            <span className="text-sm text-ink">
+              <strong className="font-semibold">Mandar a cadeira da semana sozinho.</strong> Sai do seu Gmail, para quem está na lista, com o link para sair da lista.
+            </span>
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Dia da semana">
+              <select name="dia" defaultValue={cfgSemanal.dia} className={inputClass}>
+                {DIAS_SEMANA.map((d, i) => (
+                  <option key={d} value={i}>
+                    {d[0].toUpperCase() + d.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Oferta do e-mail" dica="Vazio: avisa o desconto que já entra sozinho no carrinho.">
+              <select name="cupom" defaultValue={cfgSemanal.cupom ?? ""} className={inputClass}>
+                <option value="">O desconto automático do site</option>
+                {cupons.map((c) => {
+                  const m = motivoInvalido(c);
+                  return (
+                    <option key={c.codigo} value={c.codigo}>
+                      {c.codigo}: {rotuloDesconto(c)}
+                      {c.minCadeiras > 1 ? `, a partir de ${c.minCadeiras} cadeiras` : ""}
+                      {m ? ` (${m})` : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            </Field>
+          </div>
+          <SaveButton>Salvar</SaveButton>
+        </AdminForm>
+        <AdminForm action={testeSemanalAction} className="mt-3">
+          <SaveButton className="text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-ink">Mandar um teste da próxima para o meu e-mail</SaveButton>
+        </AdminForm>
+        {semanal.historico.length ? (
+          <p className="mt-4 text-sm text-ink-soft">
+            Últimas: {semanal.historico.slice(0, 5).map((h) => `${h.nome} (${quando(h.em).split(" ")[0].replace(",", "")})`).join("; ")}.
+          </p>
+        ) : null}
       </Card>
 
       <Card titulo="Mandar um e-mail para a lista" descricao={`${n} ${n === 1 ? "pessoa está" : "pessoas estão"} na lista. Cada uma recebe o e-mail separado, com o nome dela e um link para sair da lista.`}>

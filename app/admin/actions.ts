@@ -20,6 +20,7 @@ import { after } from "next/server";
 import { avisarEtapaAgora, exemploDeLembrete, reenviarEmailDaEtapa, salvarConfigLembretes } from "@/lib/lembretes";
 import { criarCampanha, emailDaCampanha, LIMITE_DIA, processarCampanhas } from "@/lib/campanhas";
 import { removerEmail, salvarConfigBoasVindas } from "@/lib/lista-email";
+import { DIAS_SEMANA, exemploSemanal, salvarConfigSemanal } from "@/lib/cadeira-semana";
 import { apagarColecao, idColecaoValido, lerColecao, listaDeEspera, listarColecoes, numerosDasColecoes, salvarColecao, type Colecao, type EstadoColecao } from "@/lib/colecoes";
 import { gerarPassaportes, gravarPassaporte, lerPassaporte, numeroBonito, salvarConfigPassaporte } from "@/lib/passaporte";
 import { CATEGORIA_COM_PRECO, formatBRL, TIPOS_CADEIRA, type TipoCadeira } from "@/lib/offer";
@@ -1340,6 +1341,37 @@ export async function removerAssinanteAction(email: string) {
     await removerEmail(email);
     revalidatePath("/admin/campanhas");
     return "Tirado da lista.";
+  });
+}
+
+// --- Cadeira da semana: weekly e-mail to the list (lib/cadeira-semana.ts, 2026-12-14) ---
+
+export async function salvarSemanalAction(_p: Resultado, formData: FormData) {
+  return executar(async () => {
+    const dia = Math.floor(Number(formData.get("dia")));
+    if (!(dia >= 0 && dia <= 6)) throw new Aviso("Escolha o dia da semana.");
+    const cupom = normalizarCodigo(String(formData.get("cupom") ?? "")) || undefined;
+    if (cupom && !(await listarCupons()).some((c) => c.codigo === cupom && !c.vale)) throw new Aviso("Esse cupom não existe mais. Recarregue a página.");
+    const ligado = formData.get("ligado") === "on";
+    await salvarConfigSemanal({ ligado, dia, cupom });
+    revalidatePath("/admin/campanhas");
+    return ligado ? `Ligado: toda ${DIAS_SEMANA[dia]}, a partir das 9h, sai a cadeira da semana.` : "Desligado: nenhum e-mail semanal sai até você ligar de novo.";
+  });
+}
+
+export async function testeSemanalAction(_p: Resultado, _formData: FormData) {
+  return executar(async () => {
+    const { email: gmail } = await estadoAvisos();
+    if (!gmail) throw new Aviso("Ligue o aviso por e-mail (Gmail) em Avisos e envio primeiro: os e-mails saem dele.");
+    const m = await exemploSemanal(gmail);
+    if (!m) throw new Aviso("Nenhuma cadeira com foto no catálogo.");
+    try {
+      await mandarEmailAoCliente(gmail, `[Teste] ${m.assunto}`, m.texto, m.html);
+    } catch (err) {
+      console.error("teste semanal", err);
+      throw new Aviso("Não deu para mandar pelo Gmail. Confira a senha de app.");
+    }
+    return `Teste enviado para ${gmail}, com a próxima cadeira da fila.`;
   });
 }
 
