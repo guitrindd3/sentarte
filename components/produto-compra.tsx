@@ -1,5 +1,6 @@
 "use client";
 
+import { lerFicha } from "@/lib/ficha-lista";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AddToCartButton } from "@/components/add-to-cart-button";
@@ -68,6 +69,11 @@ export function ProdutoCompra({
     setCep(cepGuardado());
   }, []);
   const frete = useFrete(cep, [{ ...e.itemDoCarrinho, quantidade: 1 }]);
+  useEffect(() => {
+    // list members only: "Ainda pensando nela?" e-mail (lib/automacoes.ts)
+    const ficha = lerFicha();
+    if (ficha) fetch("/api/lista/visto", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ficha, slug }), keepalive: true }).catch(() => {});
+  }, [slug]);
 
   const { mudarVariante } = e;
   useEffect(() => {

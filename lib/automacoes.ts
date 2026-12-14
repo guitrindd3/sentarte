@@ -1,9 +1,9 @@
 import "server-only";
 import { randomInt } from "crypto";
-import { abrirCorreio, estadoAvisos, type CorreioAberto } from "./avisos";
+import { abrirCorreio, avisarAtelie, estadoAvisos, type CorreioAberto } from "./avisos";
 import { avaliacoesPendentes } from "./avaliacoes";
 import { ordemDasCadeiras } from "./cadeira-semana";
-import { carrinhosParados, esquecerCarrinho, fichaDaLista, lerCarrinho } from "./carrinho-esquecido";
+import { carrinhosParados, esquecerCarrinho, fichaDaLista, lerCarrinho, visitasParadas } from "./carrinho-esquecido";
 import { criarCampanha } from "./campanhas";
 import { lerPedido, pedidosRecentes, type PedidoCliente } from "./clientes";
 import { cuponsAutomaticos } from "./cupons-store";
@@ -18,7 +18,7 @@ import { grupoDoModelo } from "./grupos";
 import { lerCupomDeBoasVindas, linkSair, listarAssinantes, type Assinante } from "./lista-email";
 import { saldoMelhorEnvio } from "./melhor-envio";
 import { SITE_URL } from "./nav";
-import { precoDoModelo, TIPOS_CADEIRA, type TipoCadeira } from "./offer";
+import { PARCELAS_MAX, PIX_DESCONTO, PRAZO_PRODUCAO_DIAS_UTEIS, precoDoModelo, TIPOS_CADEIRA, type TipoCadeira } from "./offer";
 import { produtosDaLoja, type Produto } from "./produtos";
 import { redis, redisAtivo } from "./redis";
 
@@ -31,6 +31,14 @@ import { redis, redisAtivo } from "./redis";
 // 3. every Monday a summary of the week to the atelier's own Gmail;
 // 4. "um ano com a sua cadeira": a year after a paid order whose buyer is on
 //    the list, care tips + a one-use 10% coupon (VOLTA…) for the next chair.
+// Later the same day ("quero 1 o 2 e o 3"):
+// 8. "ainda pensando nela?" — a list member who opened the same chair's page on 2+
+//    visits without buying gets that chair + customer photos + the usual answers;
+// 9. vigia do site — once a day the homepage, the Google feed, every product link
+//    and image in it are fetched (also as Googlebot); problems → phone push + e-mail;
+// 10. convite para o Google — whoever reviews from their order page gets a thank-you
+//    e-mail inviting them to post the same review on Google (every star count:
+//    Google forbids asking only happy customers).
 // Then ("carrinho esquecido e interessante... datas comemorativas sozinhas...
 // e o 5 faça"):
 // 5. carrinho esquecido — a list member's cart left 20–72 h (lib/carrinho-esquecido.ts);
@@ -827,6 +835,219 @@ export async function recompensarFoto(ref: string) {
   }
 }
 
+// --- 8. ainda pensando nela? --------------------------------------------------------
+
+export function emailAindaPensando(a: Pick<Assinante, "email" | "nome">, p: Produto, content: SiteContent): Email {
+  const nome = primeiroNome(a.nome);
+  const cadeira = p.base.nome;
+  const assunto = `${nome ? `${nome}, ainda` : "Ainda"} pensando na ${cadeira}?`;
+  const sair = linkSair(a.email);
+  const ficha = encodeURIComponent(fichaDaLista(a.email));
+  const link = `${SITE_URL}/cadeira/${p.slug}?l=${ficha}`;
+  const desenho = grupoDoModelo(p.base) === "desenhos";
+  const foto = MINIATURAS_EMAIL.has(p.slug) ? `${SITE_URL}/email/${p.slug}.jpg` : p.base.imagemUrl ? abs(p.base.imagemUrl) : "";
+  const tamanhos = (["infantil", "normal", "reclinavel"] as TipoCadeira[])
+    .map((t) => `<td width="33%" align="center" style="padding:10px 4px;border:1px solid #e6dcc8;border-radius:10px;font-size:13px"><strong>${TIPOS_CADEIRA[t].curto}</strong><br>${brl(precoDoModelo(p.base, desenho, t))}</td>`)
+    .join('<td width="6"></td>');
+  const fotosClientes = content.depoimentos
+    .filter((d) => d.fotoUrl)
+    .slice(-3)
+    .map((d) => `<td width="33%" style="padding:0 4px" valign="top"><img src="${esc(abs(d.fotoUrl!))}" alt="" width="160" style="display:block;width:100%;height:auto;border-radius:8px;border:0"><div style="font-size:12px;color:#5c584f;margin-top:4px">${esc(primeiroNome(d.nome))}${d.cidade ? `, ${esc(d.cidade)}` : ""}</div></td>`)
+    .join("");
+  const pergunta = (q: string, r: string) => `<p style="margin:0 0 10px"><strong>${q}</strong><br><span style="color:#5c584f">${r}</span></p>`;
+  const corpo = corpoTexto(
+    `<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.2">Ainda pensando na ${esc(cadeira)}?</h1>` +
+      paragrafo(`Oi${nome ? `, ${esc(nome)}` : ""}! Vimos que você voltou algumas vezes para olhar essa cadeira. A gente entende, é uma escolha que vai com você para muitos verões. Separamos o que costuma ajudar a decidir:`) +
+      (foto ? `<a href="${link}"><img src="${esc(foto)}" alt="${esc(cadeira)}" width="420" style="display:block;margin:6px auto 14px;width:100%;max-width:420px;height:auto;border-radius:12px;border:0"></a>` : "") +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>${tamanhos}</tr></table>` +
+      pergunta("Qual tamanho escolher?", "A normal serve a maioria dos adultos; a reclinável tem 8 posições para deitar de verdade; a infantil é do tamanho das crianças. As medidas estão na página.") +
+      pergunta("Quanto é o frete e quando chega?", "Coloque o seu CEP na página da cadeira: aparece na hora o valor e o dia que ela chega.") +
+      pergunta("Quanto tempo para ficar pronta?", `Trançamos à mão em até ${PRAZO_PRODUCAO_DIAS_UTEIS} dias úteis, e você acompanha cada etapa pelo site.`) +
+      pergunta("Como posso pagar?", `No Pix com ${Math.round(PIX_DESCONTO * 100)}% de desconto, ou em até ${PARCELAS_MAX}x no cartão.`) +
+      (fotosClientes ? `<p style="margin:14px 0 8px;font-weight:bold">Cadeiras que já estão com clientes</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${fotosClientes}</tr></table>` : "") +
+      botao("Ver a cadeira de novo", link) +
+      paragrafo("Ficou outra dúvida? É só responder este e-mail.", "font-size:14px;color:#5c584f;text-align:center;margin-top:12px")
+  );
+  const html = envelope({ assunto, previa: "Tamanho, frete, prazo e fotos de clientes, tudo num lugar só.", corpo, sair });
+  const texto = [
+    `Oi${nome ? `, ${nome}` : ""}! Ainda pensando na ${cadeira}?`,
+    "",
+    `Infantil ${brl(precoDoModelo(p.base, desenho, "infantil"))} · Normal ${brl(precoDoModelo(p.base, desenho, "normal"))} · Reclinável ${brl(precoDoModelo(p.base, desenho, "reclinavel"))}`,
+    "Frete e data de chegada: coloque o seu CEP na página da cadeira.",
+    `Feita à mão em até ${PRAZO_PRODUCAO_DIAS_UTEIS} dias úteis. Pix com ${Math.round(PIX_DESCONTO * 100)}% de desconto ou até ${PARCELAS_MAX}x no cartão.`,
+    "",
+    `Ver a cadeira: ${link}`,
+    "",
+    `Não quer mais receber estes e-mails? ${sair}`,
+  ].join("\n");
+  return { assunto, texto, html, cabecalhos: cabecalhosSair(sair) };
+}
+
+async function aindaPensando(correio: CorreioAberto, lista: Assinante[], content: SiteContent, pedidos: PedidoCliente[]) {
+  const agora = Date.now();
+  const naLista = new Map(lista.map((a) => [a.email, a]));
+  const produtos = produtosDaLoja(content);
+  let n = 0;
+  for (const { email, vistos } of await visitasParadas(agora - 72 * 3600_000, agora - 20 * 3600_000)) {
+    const a = naLista.get(email);
+    if (!a) continue;
+    // the chair seen most (2+ visits), last seen 20–72 h ago
+    const v = vistos.filter((x) => x.n >= 2 && agora - x.ultimo >= 20 * 3600_000 && agora - x.ultimo <= 72 * 3600_000).sort((x, y) => y.n - x.n || y.ultimo - x.ultimo)[0];
+    const p = v && produtos.find((x) => x.slug === v.slug);
+    if (!v || !p) continue;
+    if (pedidos.some((o) => o.entrega?.email?.toLowerCase() === email && o.em >= v.primeiro - 3600_000)) continue;
+    // in the cart: the "ficou no carrinho" e-mail takes it from there
+    const carrinho = await lerCarrinho(email);
+    if (carrinho?.itens.some((i) => i.modeloNome === p.base.nome || i.modeloNome === p.personalizado?.nome)) continue;
+    const porCadeira = `pensando:${email}:${p.slug}`;
+    if (!(await primeiraVez(porCadeira, 90))) continue;
+    if (!(await primeiraVez(`pensando:${email}`, 7))) {
+      await desfazer(porCadeira);
+      continue;
+    }
+    try {
+      const m = emailAindaPensando(a, p, content);
+      await correio.enviar(email, m.assunto, m.texto, m.html, m.cabecalhos);
+      n++;
+    } catch (err) {
+      await desfazer(porCadeira);
+      await desfazer(`pensando:${email}`);
+      console.error("ainda pensando", err);
+    }
+  }
+  return n;
+}
+
+// --- 9. vigia do site ---------------------------------------------------------------
+
+const UA_GOOGLE = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+const UA_VIGIA = "Mozilla/5.0 (compatible; SentArte-vigia/1.0)";
+
+async function conferirUrl(url: string, opcoes: { ua?: string; imagem?: boolean } = {}): Promise<string | null> {
+  const uma = async () => {
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": opcoes.ua ?? UA_VIGIA }, cache: "no-store", redirect: "follow", signal: AbortSignal.timeout(15_000) });
+      if (!r.ok) return `respondeu ${r.status}`;
+      const tipo = r.headers.get("content-type") ?? "";
+      if (opcoes.imagem) return tipo.startsWith("image/") ? null : `não é imagem (${tipo || "sem tipo"})`;
+      const corpo = await r.text();
+      if (tipo.includes("html") && !/<\/html>/i.test(corpo)) return "página cortada";
+      return null;
+    } catch (err) {
+      return err instanceof Error && err.name === "TimeoutError" ? "demorou mais de 15 s" : "não abriu";
+    }
+  };
+  const primeira = await uma();
+  if (!primeira) return null;
+  await new Promise((r) => setTimeout(r, 4000)); // one retry: a single blip isn't a problem
+  return uma();
+}
+
+async function emLotes<T, R>(itens: T[], n: number, f: (x: T) => Promise<R>) {
+  const out: R[] = [];
+  for (let i = 0; i < itens.length; i += n) out.push(...(await Promise.all(itens.slice(i, i + n).map(f))));
+  return out;
+}
+
+/** Checks the homepage, the Google feed and every product link/image in it. Returns the problems found. */
+export async function conferirSite() {
+  const problemas: string[] = [];
+  const casa = await conferirUrl(SITE_URL);
+  if (casa) problemas.push(`Página inicial: ${casa}`);
+  let xml = "";
+  try {
+    const r = await fetch(`${SITE_URL}/feed/google.xml`, { headers: { "User-Agent": UA_GOOGLE }, cache: "no-store", signal: AbortSignal.timeout(20_000) });
+    xml = r.ok ? await r.text() : "";
+    if (!r.ok) problemas.push(`Catálogo do Google (feed): respondeu ${r.status}`);
+  } catch {
+    problemas.push("Catálogo do Google (feed): não abriu");
+  }
+  const itens = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
+  if (xml && !itens.length) problemas.push("Catálogo do Google (feed): está vazio");
+  const tag = (bloco: string, nome: string) => bloco.match(new RegExp(`<${nome}>([^<]+)</${nome}>`))?.[1]?.replace(/&amp;/g, "&").trim();
+  const links = [...new Set(itens.map((i) => tag(i, "g:link") ?? tag(i, "link")).filter((x): x is string => !!x))];
+  const imagens = [...new Set(itens.map((i) => tag(i, "g:image_link")).filter((x): x is string => !!x))];
+  const nomeDe = (u: string) => decodeURIComponent(new URL(u).pathname.replace(/^\/cadeira\//, "")) + (new URL(u).search ? ` (${new URL(u).searchParams.get("tamanho")})` : "");
+  const erroLinks = await emLotes(links, 6, async (u) => [u, await conferirUrl(u)] as const);
+  for (const [u, e] of erroLinks) if (e) problemas.push(`Página ${nomeDe(u)}: ${e}`);
+  const erroImgs = await emLotes(imagens, 6, async (u) => [u, await conferirUrl(u, { imagem: true })] as const);
+  for (const [u, e] of erroImgs) if (e) problemas.push(`Foto ${new URL(u).pathname}: ${e}`);
+  // the way Google itself asks (a block only for robots would show up here)
+  for (const u of [SITE_URL, ...links.slice(0, 3)]) {
+    const e = await conferirUrl(u, { ua: UA_GOOGLE });
+    if (e) problemas.push(`Como o Google vê ${u === SITE_URL ? "a página inicial" : nomeDe(u)}: ${e}`);
+  }
+  return { problemas, paginas: links.length, fotos: imagens.length };
+}
+
+async function vigiarSite() {
+  if (!(await primeiraVez(`vigia:${diaBR()}`, 3))) return;
+  const r = await conferirSite();
+  const [antes] = (await redis([["GET", "vigia:ultimo"]])) as (string | null)[];
+  let tinhaProblema = false;
+  try {
+    tinhaProblema = antes ? (JSON.parse(antes) as { problemas: string[] }).problemas.length > 0 : false;
+  } catch {}
+  await redis([["SET", "vigia:ultimo", JSON.stringify({ em: Date.now(), ...r })]]);
+  if (r.problemas.length) {
+    const lista = r.problemas.slice(0, 15).join("\n");
+    await avisarAtelie(
+      `Vigia do site: ${r.problemas.length} ${r.problemas.length === 1 ? "problema" : "problemas"}`,
+      `Conferi ${r.paginas} páginas de cadeira e ${r.fotos} fotos que o Google Shopping usa. Isso não abriu direito:\n${lista}${r.problemas.length > 15 ? `\n…e mais ${r.problemas.length - 15}.` : ""}`,
+      SITE_URL
+    );
+  } else if (tinhaProblema) {
+    await avisarAtelie("Vigia do site: tudo certo de novo", `As ${r.paginas} páginas de cadeira e as ${r.fotos} fotos do Google Shopping voltaram a abrir.`, SITE_URL, "white_check_mark");
+  }
+}
+
+// --- 10. convite para avaliar no Google -------------------------------------------------
+
+export function emailConviteGoogle(o: { nome: string; email: string; texto: string; estrelas: number; googleUrl: string }): Email {
+  const nome = primeiroNome(o.nome);
+  const assunto = `Obrigada pela avaliação${nome ? `, ${nome}` : ""}! 💛`;
+  const estrelas = "★".repeat(o.estrelas) + "☆".repeat(5 - o.estrelas);
+  const corpo = corpoTexto(
+    `<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.2">Obrigada por contar como ficou</h1>` +
+      paragrafo(`Oi${nome ? `, ${esc(nome)}` : ""}! Recebemos a sua avaliação e ela já está com a gente:`) +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 16px"><tr><td style="background:#f6efe3;border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.5"><div style="color:#c08a2b;font-size:18px;letter-spacing:2px">${estrelas}</div><div style="margin-top:6px;font-style:italic">“${esc(o.texto).replace(/\n/g, "<br>")}”</div></td></tr></table>` +
+      paragrafo("Um pedido de um ateliê pequeno: se puder, publique essa mesma avaliação no Google também. É lá que muita gente procura antes de comprar, e cada avaliação ajuda o ateliê a ser encontrado.") +
+      paragrafo("Dica: copie o texto acima e cole lá. Leva um minutinho.", "font-size:14px;color:#5c584f") +
+      botao("Avaliar no Google", o.googleUrl)
+  );
+  const html = envelope({ assunto, previa: "Se puder, publique a mesma avaliação no Google também.", corpo, motivo: "Você recebe este e-mail porque avaliou a sua compra no Ateliê SentArte." });
+  const texto = [`Oi${nome ? `, ${nome}` : ""}! Obrigada pela avaliação:`, `"${o.texto}"`, "", "Se puder, publique a mesma avaliação no Google também:", o.googleUrl].join("\n");
+  return { assunto, texto, html };
+}
+
+/** A review sent from a paid order's page: thank-you + Google invite, once per order, whatever the stars. */
+export async function convidarParaGoogle(ref: string, texto: string, estrelas: number) {
+  if (!redisAtivo()) return false;
+  const [p, content] = await Promise.all([lerPedido(ref), getContent()]);
+  const email = p?.entrega?.email?.trim().toLowerCase();
+  const googleUrl = content.site.googleUrl?.trim();
+  if (!p || !email || p.status !== "pago" || !googleUrl) return false;
+  const [sairam] = (await redis([["SISMEMBER", "emails:sair", email]])) as number[];
+  if (Number(sairam)) return false;
+  const chave = `google:${ref}`;
+  if (!(await primeiraVez(chave, 400))) return false;
+  try {
+    const m = emailConviteGoogle({ nome: p.nome, email, texto, estrelas, googleUrl });
+    const correio = await abrirCorreio();
+    if (!correio) throw new Error("sem Gmail");
+    try {
+      await correio.enviar(email, m.assunto, m.texto, m.html);
+    } finally {
+      correio.fechar();
+    }
+    return true;
+  } catch (err) {
+    await desfazer(chave);
+    console.error("convite google", err);
+    return false;
+  }
+}
+
 // --- runner -----------------------------------------------------------------------
 
 let ultimaTentativa = 0;
@@ -850,6 +1071,8 @@ export async function rodarAutomacoes() {
     await carrinhosEsquecidos(correio, lista, pedidos).catch((err) => console.error("automacao 5", err));
     await datasComemorativas(correio, lista, content).catch((err) => console.error("automacao 6", err));
     await pedidosDeFoto(correio, pedidos).catch((err) => console.error("automacao 7", err));
+    await aindaPensando(correio, lista, content, pedidos).catch((err) => console.error("automacao 8", err));
+    await vigiarSite().catch((err) => console.error("automacao 9", err));
   } finally {
     correio.fechar();
   }

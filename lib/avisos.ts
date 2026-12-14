@@ -63,11 +63,11 @@ async function lerGmail(): Promise<ConfigGmail | null> {
   }
 }
 
-async function mandarNtfy(topico: string, titulo: string, texto: string, link: string) {
+async function mandarNtfy(topico: string, titulo: string, texto: string, link: string, tags = "moneybag") {
   const res = await fetch(`https://ntfy.sh/${topico}`, {
     method: "POST",
     // ntfy reads non-ASCII titles only when RFC 2047 encoded
-    headers: { Title: `=?UTF-8?B?${Buffer.from(titulo).toString("base64")}?=`, Tags: "moneybag", Priority: "high", Click: link },
+    headers: { Title: `=?UTF-8?B?${Buffer.from(titulo).toString("base64")}?=`, Tags: tags, Priority: "high", Click: link },
     body: texto,
     cache: "no-store",
   });
@@ -219,4 +219,14 @@ export async function testarAvisos(): Promise<string[]> {
     });
   }
   return erros;
+}
+
+/** A heads-up for the atelier itself (site watch, lib/automacoes.ts): phone push if on + e-mail to its own Gmail. */
+export async function avisarAtelie(titulo: string, texto: string, link: string, tags = "warning") {
+  if (!redisAtivo()) return;
+  const [topico, gmail] = await Promise.all([redis([["GET", K.ntfy]]).then((r) => r[0] as string | null), lerGmail()]);
+  await Promise.all([
+    topico ? mandarNtfy(topico, titulo, texto, link, tags).catch((err) => console.error("aviso ntfy", err)) : null,
+    gmail ? mandarEmail(gmail, titulo, `${texto}\n\n${link}`).catch((err) => console.error("aviso e-mail", err)) : null,
+  ]);
 }

@@ -82,3 +82,49 @@ export async function carrinhosParados(de: number, ate: number) {
 export async function esquecerCarrinho(email: string) {
   await redis([["DEL", K.carrinho(email)], ["ZREM", K.indice, email]]);
 }
+
+// --- "Ainda pensando nela?" (2026-12-14): product pages a list member keeps coming back to ---
+
+export type Visto = { n: number; primeiro: number; ultimo: number };
+const kVisto = (email: string) => `visto:${email}`;
+const VISTO_S = 10 * 24 * 3600;
+
+/** A list member opened /cadeira/<slug>: a new visit counts after 1 h; a week-old count starts over. */
+export async function anotarVisita(email: string, slug: string) {
+  const agora = Date.now();
+  const [bruto] = (await redis([["HGET", kVisto(email), slug]])) as (string | null)[];
+  let v: Visto = { n: 1, primeiro: agora, ultimo: agora };
+  try {
+    const a = bruto ? (JSON.parse(bruto) as Visto) : null;
+    if (a && agora - a.primeiro < 7 * 86_400_000) v = agora - a.ultimo >= 3600_000 ? { ...a, n: a.n + 1, ultimo: agora } : a;
+  } catch {}
+  if (v.ultimo !== agora) return; // same visit (< 1 h): nothing changes
+  await redis([
+    ["HSET", kVisto(email), slug, JSON.stringify(v)],
+    ["EXPIRE", kVisto(email), VISTO_S],
+    ["ZADD", "vistos", agora, email],
+  ]);
+}
+
+/** E-mails whose last product visit was between `de` and `ate` (ms), with each chair's count. */
+export async function visitasParadas(de: number, ate: number) {
+  const r = (await redis([
+    ["ZREMRANGEBYSCORE", "vistos", 0, Date.now() - VISTO_S * 1000],
+    ["ZRANGEBYSCORE", "vistos", de, ate],
+  ])) as unknown[];
+  const emails = (r[1] as string[]) ?? [];
+  if (!emails.length) return [];
+  const hashes = (await redis(emails.map((e) => ["HGETALL", kVisto(e)]))) as (string[] | Record<string, string> | null)[];
+  return emails.map((email, i) => {
+    const h = hashes[i];
+    const pares: [string, string][] = Array.isArray(h) ? h.flatMap((x, k) => (k % 2 ? [] : [[x, h[k + 1]] as [string, string]])) : Object.entries(h ?? {});
+    const vistos = pares.flatMap(([slug, j]) => {
+      try {
+        return [{ slug, ...(JSON.parse(j) as Visto) }];
+      } catch {
+        return [];
+      }
+    });
+    return { email, vistos };
+  });
+}

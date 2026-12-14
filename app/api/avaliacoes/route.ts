@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { fotoValida, guardarAvaliacao, limiteDeAvaliacao } from "@/lib/avaliacoes";
 import { lerPedido } from "@/lib/clientes";
 import { anotarNoCaminho, vidValido } from "@/lib/estatisticas";
@@ -32,6 +33,8 @@ export async function POST(req: Request) {
     const pedido = typeof c.ref === "string" && /^[a-z0-9-]{6,40}$/i.test(c.ref) ? await lerPedido(c.ref) : null;
     const ref = pedido?.status === "pago" ? pedido.ref : undefined;
     await guardarAvaliacao({ nome, cidade: cidade || undefined, texto, estrelas, vid: vidValido(c.vid) ? c.vid : undefined, ref }, foto);
+    // thank-you + "publique no Google também", whatever the stars (Google forbids asking only happy customers)
+    if (ref) after(() => import("@/lib/automacoes").then((m) => m.convidarParaGoogle(ref, texto, estrelas)).then(() => undefined));
     await anotarNoCaminho(c.vid, { k: "c", x: `Mandou uma avaliação (${estrelas} estrelas${foto ? ", com foto" : ""})` });
   } catch (err) {
     console.error("avaliacoes", err);
