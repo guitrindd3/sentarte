@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FichaLista } from "@/components/ficha-lista";
 import { Archivo, Bodoni_Moda } from "next/font/google";
 import { CartDrawer } from "@/components/cart-drawer";
 import { FaixaNatal } from "@/components/faixa-natal";
@@ -134,6 +135,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           />
           <WhatsAppFloat whatsappNumero={site.whatsappNumero} />
           <JanelaCupom />
+          <FichaLista />
           <ConfeteAoComprar />
           <PausaForaDaTela />
         </CartProvider>

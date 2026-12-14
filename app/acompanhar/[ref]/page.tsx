@@ -223,7 +223,7 @@ export default async function PedidoAcompanhar({ params }: PageProps<"/acompanha
           <div id="avaliar" className="min-w-0 scroll-mt-28 md:col-span-2">
             <h2 className="font-serif text-2xl font-medium tracking-tight text-ink">Avalie a sua cadeira</h2>
             <p className="mb-4 mt-1 text-sm text-ink-soft">Conte para a gente e, se quiser, mande uma foto com ela. Ajuda muito o ateliê!</p>
-            <Avaliar googleUrl={site.googleUrl} nomeInicial={primeiroNome} cidadeInicial={p.cidade.split("/")[0]} abertoInicial />
+            <Avaliar googleUrl={site.googleUrl} nomeInicial={primeiroNome} cidadeInicial={p.cidade.split("/")[0]} abertoInicial pedidoRef={p.ref} />
           </div>
         ) : null}
       </section>

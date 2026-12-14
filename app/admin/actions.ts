@@ -487,6 +487,12 @@ export async function aprovarAvaliacaoAction(id: string, _p: Resultado, formData
     ];
     await saveContent(content, `aprova a avaliação de ${nome}`, preparada ? [preparada.arquivo] : []);
     await tirarAvaliacao(id);
+    // sent from the order page with a photo that is now published: the promised coupon (lib/automacoes.ts)
+    const ref = pendente.ref;
+    if (ref && preparada) {
+      after(() => import("@/lib/automacoes").then((m) => m.recompensarFoto(ref)).then(() => undefined));
+      return "Avaliação aprovada! Aparece no site em 1 a 2 minutos, e o cliente ganhou o cupom de 10% por e-mail.";
+    }
     return "Avaliação aprovada! Aparece na página inicial em 1 a 2 minutos.";
   });
 }

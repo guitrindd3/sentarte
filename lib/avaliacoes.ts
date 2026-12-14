@@ -6,7 +6,18 @@ import { redis } from "./redis";
 // Depoimento in the site content, with stars). Nothing shows on the site
 // without approval.
 
-export type AvaliacaoPendente = { id: string; em: number; nome: string; cidade?: string; texto: string; estrelas: number; vid?: string; temFoto?: boolean };
+export type AvaliacaoPendente = {
+  id: string;
+  em: number;
+  nome: string;
+  cidade?: string;
+  texto: string;
+  estrelas: number;
+  vid?: string;
+  temFoto?: boolean;
+  /** Sent from /acompanhar/<ref> (a paid order): approving it with a photo mails the FOTO… coupon (lib/automacoes.ts). */
+  ref?: string;
+};
 
 const K = "avaliacoes:pendentes";
 // The customer's photo (2026-10-19, "fotos de clientes"): a small JPEG data URL

@@ -1,5 +1,6 @@
 "use client";
 
+import { guardarFicha } from "@/lib/ficha-lista";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -193,7 +194,8 @@ export function JanelaCupom() {
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ nome: f.get("nome"), email: f.get("email"), aceito: f.get("aceito") === "on", site: f.get("site"), vid: idDaVisita() }),
                 });
-                const j = (await r.json()) as { ok?: boolean; erro?: string } & Partial<Ganhou>;
+                const j = (await r.json()) as { ok?: boolean; erro?: string; ficha?: string } & Partial<Ganhou>;
+                guardarFicha(j.ficha);
                 if (!r.ok || !j.ok) throw new Error(j.erro || "Não deu agora. Tente de novo.");
                 anotar("cadastrado");
                 if (j.codigo) {

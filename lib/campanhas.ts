@@ -2,6 +2,7 @@ import "server-only";
 import { abrirCorreio } from "./avisos";
 import { diaBR } from "./estatisticas";
 import { montar } from "./lembretes";
+import { fichaDaLista } from "./carrinho-esquecido";
 import { linkSair, listarAssinantes, type Assinante, type CupomDaJanela } from "./lista-email";
 import { SITE_URL } from "./nav";
 import { redis, redisAtivo } from "./redis";
@@ -68,7 +69,8 @@ export function emailDaCampanha(c: Pick<Campanha, "assunto" | "texto" | "botaoTe
     return {
       assunto: personalizar(c.assunto, nome),
       texto: personalizar(c.textoPronto ?? c.texto, nome).replace(/\{sair\}/g, sair),
-      html: personalizar(c.html, nomeHtml).replace(/\{sair\}/g, sair.replace(/&/g, "&amp;")),
+      // {ficha}: the list member's signed id on the chair links (lib/carrinho-esquecido.ts)
+      html: personalizar(c.html, nomeHtml).replace(/\{sair\}/g, sair.replace(/&/g, "&amp;")).replace(/\{ficha\}/g, encodeURIComponent(fichaDaLista(para.email))),
       cabecalhos: { "List-Unsubscribe": `<${sair.replace("/sair-da-lista?", "/api/sair?")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     };
   }

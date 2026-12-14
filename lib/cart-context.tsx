@@ -1,5 +1,6 @@
 "use client";
 
+import { lerFicha } from "./ficha-lista";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { TipoCadeira } from "./offer";
 import { rastrear } from "./rastro";
@@ -86,6 +87,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore — cart just won't persist across reloads
     }
+    // list members only (lib/carrinho-esquecido.ts): mirror the cart for the "ficou no carrinho" e-mail
+    const ficha = lerFicha();
+    if (!ficha) return;
+    const t = window.setTimeout(() => {
+      let cupom: string | null = null;
+      try {
+        cupom = window.localStorage.getItem("sentarte-cupom");
+      } catch {}
+      fetch("/api/lista/carrinho", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ficha, itens: items, cupom }), keepalive: true }).catch(() => {});
+    }, 2500);
+    return () => window.clearTimeout(t);
   }, [items, hydrated]);
 
   const addItem = (item: Omit<CartItem, "quantidade">) => {

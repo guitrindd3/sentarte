@@ -3,6 +3,7 @@ import { limiteDeCadastro } from "@/lib/clientes";
 import { anotarNoCaminho, vidValido } from "@/lib/estatisticas";
 import { estadoAvisos, mandarEmailAoCliente } from "@/lib/avisos";
 import { emailBoasVindas } from "@/lib/campanhas";
+import { fichaDaLista } from "@/lib/carrinho-esquecido";
 import { cupomDaJanela, emailValido, inscreverEmail, situacaoJanela } from "@/lib/lista-email";
 import { redisAtivo } from "@/lib/redis";
 import { ipDe } from "@/lib/seguranca";
@@ -55,7 +56,8 @@ export async function POST(req: Request) {
       });
     }
     return Response.json(
-      { ok: true, codigo: cupom.codigo, rotulo: cupom.rotulo, condicao: cupom.condicao, validoAte: cupom.validoAte, porEmail, jaTinha: !cupom.novo },
+      // `ficha`: lets this browser's cart be remembered for the "ficou no carrinho" e-mail (lib/carrinho-esquecido.ts)
+      { ok: true, codigo: cupom.codigo, rotulo: cupom.rotulo, condicao: cupom.condicao, validoAte: cupom.validoAte, porEmail, jaTinha: !cupom.novo, ficha: fichaDaLista(email) },
       sem
     );
   } catch (err) {

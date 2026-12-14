@@ -3,7 +3,12 @@ import { randomInt } from "crypto";
 import { abrirCorreio, estadoAvisos, type CorreioAberto } from "./avisos";
 import { avaliacoesPendentes } from "./avaliacoes";
 import { ordemDasCadeiras } from "./cadeira-semana";
-import { pedidosRecentes, type PedidoCliente } from "./clientes";
+import { carrinhosParados, esquecerCarrinho, fichaDaLista, lerCarrinho } from "./carrinho-esquecido";
+import { criarCampanha } from "./campanhas";
+import { lerPedido, pedidosRecentes, type PedidoCliente } from "./clientes";
+import { cuponsAutomaticos } from "./cupons-store";
+import { DATAS_DO_ANO } from "./faixas-calendario";
+import { textosDaPagina } from "./textos-paginas";
 import type { SiteContent } from "./content-schema";
 import { getContent } from "./content-store";
 import type { Cupom } from "./cupom";
@@ -13,7 +18,7 @@ import { grupoDoModelo } from "./grupos";
 import { lerCupomDeBoasVindas, linkSair, listarAssinantes, type Assinante } from "./lista-email";
 import { saldoMelhorEnvio } from "./melhor-envio";
 import { SITE_URL } from "./nav";
-import { precoDoModelo } from "./offer";
+import { precoDoModelo, TIPOS_CADEIRA, type TipoCadeira } from "./offer";
 import { produtosDaLoja, type Produto } from "./produtos";
 import { redis, redisAtivo } from "./redis";
 
@@ -26,6 +31,14 @@ import { redis, redisAtivo } from "./redis";
 // 3. every Monday a summary of the week to the atelier's own Gmail;
 // 4. "um ano com a sua cadeira": a year after a paid order whose buyer is on
 //    the list, care tips + a one-use 10% coupon (VOLTA…) for the next chair.
+// Then ("carrinho esquecido e interessante... datas comemorativas sozinhas...
+// e o 5 faça"):
+// 5. carrinho esquecido — a list member's cart left 20–72 h (lib/carrinho-esquecido.ts);
+// 6. datas comemorativas — Carnaval, Mães, Namorados, Pais, Crianças: a themed
+//    campaign to the list 10 days before the "peça até" deadline of the top strip;
+// 7. pedido de foto — 20–45 days after "entregue", buyers are asked for a photo of
+//    the chair; when the admin approves a review with a photo sent from that
+//    order's page, `recompensarFoto` mails a one-use 10% FOTO… coupon.
 // Every customer e-mail goes only to people on the list (consent) and carries
 // the unsubscribe link. All run from talvezRodarLembretes (lib/lembretes.ts:
 // daily cron + site visits), each once per person/step via NX keys.
@@ -60,7 +73,7 @@ const desfazer = (chave: string) => redis([["DEL", K.feito(chave)]]).catch(() =>
 
 type Email = { assunto: string; texto: string; html: string; cabecalhos?: Record<string, string> };
 
-function envelope(o: { assunto: string; previa: string; corpo: string; sair?: string; rodape?: string }) {
+function envelope(o: { assunto: string; previa: string; corpo: string; sair?: string; rodape?: string; motivo?: string }) {
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(o.assunto)}</title></head>
 <body style="margin:0;background:#faf7f2;font-family:Arial,Helvetica,sans-serif;color:#241f1a">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(o.previa)}</div>
@@ -69,7 +82,7 @@ function envelope(o: { assunto: string; previa: string; corpo: string; sair?: st
 <tr><td style="background:#241c14;padding:18px 28px;text-align:center;font-family:Georgia,'Times New Roman',serif;color:#f4ead8;font-size:20px;letter-spacing:1px">Ateliê SentArte</td></tr>
 ${o.corpo}
 <tr><td style="padding:16px 28px 20px;border-top:1px solid #d9c9ac;text-align:center;font-size:12px;line-height:1.7;color:#5c584f">
-${o.rodape ?? "Feita à mão no Ateliê SentArte, enviamos para todo o Brasil."}<br><a href="${SITE_URL}" style="color:#5c584f">sentarte.com.br</a>${o.sair ? `<br>Você recebe este e-mail porque pediu novidades e cupons do ateliê. <a href="${esc(o.sair)}" style="color:#5c584f">Não quero mais receber</a>` : ""}
+${o.rodape ?? "Feita à mão no Ateliê SentArte, enviamos para todo o Brasil."}<br><a href="${SITE_URL}" style="color:#5c584f">sentarte.com.br</a>${o.sair ? `<br>${o.motivo ?? "Você recebe este e-mail porque pediu novidades e cupons do ateliê."} <a href="${esc(o.sair)}" style="color:#5c584f">Não quero mais receber</a>` : ""}
 </td></tr>
 </table></td></tr></table></body></html>`;
   return html;
@@ -89,12 +102,12 @@ function cabecalhosSair(sair: string) {
   return { "List-Unsubscribe": `<${sair.replace("/sair-da-lista?", "/api/sair?")}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
 }
 
-function grade(produtos: Produto[]) {
+function grade(produtos: Produto[], tipo: TipoCadeira = "normal", sufixo = "") {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px"><tr>${produtos
     .map((o) => {
-      const v = precoDoModelo(o.base, grupoDoModelo(o.base) === "desenhos", "normal");
+      const v = precoDoModelo(o.base, grupoDoModelo(o.base) === "desenhos", tipo);
       const img = MINIATURAS_EMAIL.has(o.slug) ? `${SITE_URL}/email/${o.slug}.jpg` : abs(o.base.imagemUrl!);
-      return `<td width="33%" valign="top" style="padding:0 4px"><a href="${SITE_URL}/cadeira/${o.slug}" style="text-decoration:none;color:#241f1a"><img src="${esc(img)}" alt="${esc(o.base.nome)}" width="160" style="display:block;width:100%;height:auto;border-radius:10px;border:0"><div style="font-size:14px;font-weight:bold;margin-top:8px">${esc(o.base.nome)}</div><div style="font-size:12px;color:#5c584f">${brl(v)}</div></a></td>`;
+      return `<td width="33%" valign="top" style="padding:0 4px"><a href="${SITE_URL}/cadeira/${o.slug}${tipo === "normal" ? "" : `?tamanho=${tipo}`}${sufixo}" style="text-decoration:none;color:#241f1a"><img src="${esc(img)}" alt="${esc(o.base.nome)}" width="160" style="display:block;width:100%;height:auto;border-radius:10px;border:0"><div style="font-size:14px;font-weight:bold;margin-top:8px">${esc(o.base.nome)}</div><div style="font-size:12px;color:#5c584f">${tipo === "normal" ? "" : `${TIPOS_CADEIRA[tipo].curto}: `}${brl(v)}</div></a></td>`;
     })
     .join("")}</tr></table>`;
 }
@@ -425,27 +438,28 @@ export async function guardarAniversario(p: PedidoCliente) {
 
 const LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-/** A one-use 10% code kept with the welcome codes (lib/cupons-store.ts reads OLA… and VOLTA… there). */
-async function cupomDeVolta(email: string): Promise<Cupom> {
+/** A one-use % code kept with the welcome codes (lib/cupons-store.ts reads OLA…, VOLTA… and FOTO… there). */
+async function novoCupomUnico(prefixo: "VOLTA" | "FOTO", pct: number, dias: number, descricao: string): Promise<Cupom> {
   for (let t = 0; t < 5; t++) {
-    const codigo = `VOLTA${Array.from({ length: 5 }, () => LETRAS[randomInt(LETRAS.length)]).join("")}`;
+    const codigo = `${prefixo}${Array.from({ length: 5 }, () => LETRAS[randomInt(LETRAS.length)]).join("")}`;
     const c: Cupom = {
       codigo,
       tipo: "percentual",
-      valor: ANIVERSARIO_PCT,
+      valor: pct,
       minCadeiras: 1,
       automatico: false,
       ativo: true,
-      validoAte: diaBR(new Date(Date.now() + ANIVERSARIO_DIAS * DIA)),
+      validoAte: diaBR(new Date(Date.now() + dias * DIA)),
       limiteUsos: 1,
-      descricao: `Um ano com a cadeira: ${email}`,
+      descricao,
       criadoEm: Date.now(),
     };
     const [ok] = await redis([["HSETNX", "boasvindas:cupons", codigo, JSON.stringify(c)]]);
     if (Number(ok) === 1) return c;
   }
-  throw new Error("cupomDeVolta: sem código livre");
+  throw new Error("novoCupomUnico: sem código livre");
 }
+const cupomDeVolta = (email: string) => novoCupomUnico("VOLTA", ANIVERSARIO_PCT, ANIVERSARIO_DIAS, `Um ano com a cadeira: ${email}`);
 
 export function emailUmAno(a: Pick<Aniversario, "email" | "nome" | "cadeira">, c: Pick<Cupom, "codigo" | "validoAte">): Email {
   const nome = a.nome;
@@ -510,11 +524,314 @@ async function aniversarios(correio: CorreioAberto, lista: Assinante[]) {
   return n;
 }
 
+
+// --- 5. carrinho esquecido --------------------------------------------------------
+
+export function emailCarrinhoEsquecido(a: Pick<Assinante, "email" | "nome">, itens: { modeloNome: string; imagemUrl?: string; quantidade: number; tipoCadeira?: string; nomePersonalizado?: string }[], cupom?: Cupom | null): Email {
+  const nome = primeiroNome(a.nome);
+  const um = itens.length === 1 && itens[0].quantidade === 1;
+  const assunto = um ? `${nome ? `${nome}, sua` : "Sua"} cadeira ficou no carrinho` : `${nome ? `${nome}, suas` : "Suas"} cadeiras ficaram no carrinho`;
+  const sair = linkSair(a.email);
+  const voltar = `${SITE_URL}/voltar-carrinho/${encodeURIComponent(fichaDaLista(a.email))}`;
+  const rotuloCupom = cupom ? (cupom.tipo === "percentual" ? `${cupom.valor.toLocaleString("pt-BR")}%` : brl(cupom.valor)) : "";
+  const linhas = itens
+    .slice(0, 6)
+    .map((i) => {
+      const img = i.imagemUrl ? abs(i.imagemUrl) : "";
+      const det = [i.tipoCadeira && i.tipoCadeira in TIPOS_CADEIRA ? TIPOS_CADEIRA[i.tipoCadeira as TipoCadeira].curto : "", i.nomePersonalizado ? `nome "${i.nomePersonalizado}"` : "", i.quantidade > 1 ? `${i.quantidade} unidades` : ""]
+        .filter(Boolean)
+        .join(" · ");
+      return `<tr><td width="96" valign="middle" style="padding:8px 12px 8px 0">${img ? `<img src="${esc(img)}" alt="" width="84" style="display:block;width:84px;height:auto;border-radius:8px;border:0">` : ""}</td><td valign="middle" style="padding:8px 0;font-size:15px"><strong>${esc(i.modeloNome)}</strong>${det ? `<br><span style="font-size:13px;color:#5c584f">${esc(det)}</span>` : ""}</td></tr>`;
+    })
+    .join("");
+  const corpo = corpoTexto(
+    `<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.2">${um ? "Ela ficou te esperando" : "Elas ficaram te esperando"}</h1>` +
+      paragrafo(`Oi${nome ? `, ${esc(nome)}` : ""}! Você deixou ${um ? "esta cadeira" : "estas cadeiras"} no carrinho do ateliê. Guardamos tudo do jeitinho que estava:`) +
+      `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 4px;border-top:1px solid #e6dcc8;border-bottom:1px solid #e6dcc8">${linhas}</table>` +
+      (cupom ? caixaCupom(cupom.codigo, `Seu cupom de ${rotuloCupom} ainda vale`, cupom.validoAte ? `. Até ${dataBR(cupom.validoAte)}.` : "") : "") +
+      botao("Voltar para o carrinho", voltar) +
+      paragrafo("Ficou alguma dúvida de tamanho, cor, frete ou pagamento? É só responder este e-mail que a gente ajuda.", "font-size:14px;color:#5c584f;margin-top:14px;text-align:center")
+  );
+  const html = envelope({ assunto, previa: "Guardamos o seu carrinho do jeitinho que estava.", corpo, sair });
+  const texto = [
+    `Oi${nome ? `, ${nome}` : ""}! Você deixou no carrinho do ateliê:`,
+    ...itens.map((i) => `- ${i.modeloNome}${i.quantidade > 1 ? ` (${i.quantidade})` : ""}`),
+    "",
+    cupom ? `Seu cupom ${cupom.codigo} (${rotuloCupom}) ainda vale.` : "",
+    `Voltar para o carrinho: ${voltar}`,
+    "",
+    `Não quer mais receber estes e-mails? ${sair}`,
+  ]
+    .filter((l, i, arr) => l !== "" || arr[i - 1] !== "")
+    .join("\n");
+  return { assunto, texto, html, cabecalhos: cabecalhosSair(sair) };
+}
+
+/** The welcome OLA… coupon of this e-mail, if it's still unused and valid. */
+async function cupomValendo(email: string) {
+  const [codigo] = (await redis([["HGET", "boasvindas:por-email", email]])) as (string | null)[];
+  if (!codigo?.startsWith("OLA")) return null;
+  const [c, [usos]] = await Promise.all([lerCupomDeBoasVindas(codigo), redis([["HGET", "cupons:usos", codigo]]) as Promise<(string | null)[]>]);
+  return c && c.ativo && (!c.validoAte || c.validoAte >= diaBR()) && !(Number(usos) > 0) ? c : null;
+}
+
+async function carrinhosEsquecidos(correio: CorreioAberto, lista: Assinante[], pedidos: PedidoCliente[]) {
+  const agora = Date.now();
+  const emails = await carrinhosParados(agora - 72 * 3600_000, agora - 20 * 3600_000);
+  const naLista = new Map(lista.map((a) => [a.email, a]));
+  let n = 0;
+  for (const email of emails) {
+    const a = naLista.get(email);
+    const c = await lerCarrinho(email);
+    if (!a || !c?.itens.length) continue;
+    // went to pay after leaving the cart: the payment reminders (lib/lembretes.ts) take it from there
+    if (pedidos.some((p) => p.entrega?.email?.toLowerCase() === email && p.em >= c.em - 3600_000)) {
+      await esquecerCarrinho(email);
+      continue;
+    }
+    const chave = `esquecido:${email}`;
+    if (!(await primeiraVez(chave, 14))) continue; // at most one every 14 days
+    try {
+      const m = emailCarrinhoEsquecido(a, c.itens, await cupomValendo(email));
+      await correio.enviar(email, m.assunto, m.texto, m.html, m.cabecalhos);
+      n++;
+    } catch (err) {
+      await desfazer(chave);
+      console.error("carrinho esquecido", err);
+    }
+  }
+  return n;
+}
+
+// --- 6. datas comemorativas ---------------------------------------------------------
+
+type Tema = { cor: string; texto: string; emoji: string; titulo: string; assunto: string; abertura: string; dica: string; tipo: TipoCadeira; grupos?: string[] };
+const TEMAS_DATAS: Record<string, Tema> = {
+  carnaval: {
+    cor: "#6a2c91",
+    texto: "#ffe36e",
+    emoji: "🎉",
+    titulo: "Carnaval na praia",
+    assunto: "🎉 Feriadão de Carnaval chegando: garanta a sua cadeira",
+    abertura: "Feriadão de Carnaval é praia, bloquinho e sol o dia inteiro. Bora chegar com uma cadeira que é a sua cara?",
+    dica: "Do time do coração ao boho colorido, tem para todo estilo.",
+    tipo: "normal",
+    grupos: ["times", "boho", "outros"],
+  },
+  maes: {
+    cor: "#a8325e",
+    texto: "#fde2ea",
+    emoji: "💐",
+    titulo: "Dia das Mães",
+    assunto: "💐 Para a mãe que ama praia: uma cadeira com o nome dela",
+    abertura: "Presente de Dia das Mães que ela vai usar todo verão: uma cadeira trançada à mão, com o nome dela no encosto.",
+    dica: "Escolha \"Personalizado\" e escreva o nome (ou \"Mãe\", \"Vó\"…) para trançarmos.",
+    tipo: "normal",
+    grupos: ["boho", "outros"],
+  },
+  namorados: {
+    cor: "#b3202b",
+    texto: "#ffe4e4",
+    emoji: "❤️",
+    titulo: "Dia dos Namorados",
+    assunto: "❤️ Dia dos Namorados: uma cadeira para cada um (com o nome!)",
+    abertura: "Que tal um par de cadeiras para os dias de praia a dois? Cada uma com um nome trançado, feitas à mão para vocês.",
+    dica: "Dá para pedir as duas no mesmo pedido, cada uma com o seu nome.",
+    tipo: "normal",
+    grupos: ["boho", "outros", "desenhos"],
+  },
+  pais: {
+    cor: "#1f3b5c",
+    texto: "#dbe8f5",
+    emoji: "👔",
+    titulo: "Dia dos Pais",
+    assunto: "⚽ Dia dos Pais: a cadeira do time dele, com o nome no encosto",
+    abertura: "Para o pai que não perde um domingo de praia (nem um jogo do time): uma cadeira trançada à mão, com o escudo e o nome dele.",
+    dica: "A reclinável 8 posições é a preferida de quem quer descansar de verdade.",
+    tipo: "reclinavel",
+    grupos: ["times", "outros"],
+  },
+  criancas: {
+    cor: "#e07a1f",
+    texto: "#fff1dc",
+    emoji: "🧸",
+    titulo: "Dia das Crianças",
+    assunto: "🧸 Dia das Crianças: a cadeirinha de praia do personagem favorito",
+    abertura: "Cadeira de praia do tamanho delas, com o desenho favorito e o nome trançado. A criançada ama ter a sua!",
+    dica: "Todas as cadeiras vêm no tamanho infantil.",
+    tipo: "infantil",
+    grupos: ["desenhos", "outros", "boho"],
+  },
+};
+
+const ddmm = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+const isoDe = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Which date campaign is due today (10 days before its "peça até" deadline, until 3 days before it). */
+export function dataDaVez(hoje: string, antecedencia: number) {
+  const ano = Number(hoje.slice(0, 4));
+  for (const a of [ano, ano + 1]) {
+    for (const d of DATAS_DO_ANO) {
+      if (!TEMAS_DATAS[d.id]) continue;
+      const dia = d.dia(a);
+      const prazo = d.prazoFixo ? d.prazoFixo(a) : new Date(dia.getTime() - antecedencia * DIA);
+      const de = isoDe(new Date(prazo.getTime() - 10 * DIA));
+      const ate = isoDe(new Date(prazo.getTime() - 3 * DIA));
+      if (hoje >= de && hoje <= ate) return { d, ano: a, dia, prazo };
+    }
+  }
+  return null;
+}
+
+export async function campanhaDaData(id: string, dia: Date, prazo: Date, content: SiteContent) {
+  const tema = TEMAS_DATAS[id];
+  const ordem = ordemDasCadeiras(produtosDaLoja(content));
+  const escolhidas = [...(tema.grupos ?? []).flatMap((g) => ordem.filter((p) => p.grupo === g)), ...ordem].filter((p, i, arr) => arr.findIndex((x) => x.slug === p.slug) === i).slice(0, 3);
+  const auto = (await cuponsAutomaticos().catch(() => [])).filter((c) => !c.vale).sort((a, b) => a.minCadeiras - b.minCadeiras)[0];
+  const ficha = "?l={ficha}";
+  const linkCadeiras = `${SITE_URL}/categoria/cadeiras${ficha}`;
+  const corpo =
+    `<tr><td style="background:${tema.cor};padding:26px 28px;text-align:center;color:${tema.texto}"><div style="font-size:40px;line-height:1">${tema.emoji}</div><div style="font-family:Georgia,'Times New Roman',serif;font-size:30px;margin-top:8px">${tema.titulo}</div><div style="font-size:14px;margin-top:6px">${ddmm(dia)} · peça até <strong>${ddmm(prazo)}</strong> para chegar a tempo</div></td></tr>` +
+    corpoTexto(
+      paragrafo(`Oi, {nome}! ${esc(tema.abertura)}`) +
+        grade(escolhidas, tema.tipo, ficha) +
+        paragrafo(esc(tema.dica), "font-size:14px;color:#5c584f;margin-top:14px") +
+        (auto ? paragrafo(`<strong>${auto.tipo === "percentual" ? `${auto.valor.toLocaleString("pt-BR")}%` : brl(auto.valor)} de desconto</strong> ${auto.minCadeiras > 1 ? `levando ${auto.minCadeiras} cadeiras ou mais` : "em qualquer cadeira"}, que já entra sozinho no carrinho. E no Pix ainda tem 2% a menos.`, "text-align:center") : "") +
+        botao("Escolher o presente", linkCadeiras) +
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 4px"><tr><td style="background:#f6efe3;border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.5">🎁 <strong>Não sabe qual escolher?</strong> O vale-presente chega na hora, por e-mail, e a pessoa escolhe a cadeira que quiser. <a href="${SITE_URL}/vale-presente${ficha}" style="color:#177a42;font-weight:bold">Ver os vales</a></td></tr></table>`
+    );
+  const html = envelope({ assunto: tema.assunto, previa: `${tema.titulo}: peça até ${ddmm(prazo)} para chegar a tempo.`, corpo, sair: "{sair}" });
+  const texto = [
+    `Oi, {nome}! ${tema.abertura}`,
+    "",
+    ...escolhidas.map((p) => `- ${p.base.nome}: ${SITE_URL}/cadeira/${p.slug}`),
+    "",
+    `Peça até ${ddmm(prazo)} para chegar a tempo.`,
+    `Escolher o presente: ${SITE_URL}/categoria/cadeiras`,
+    `Vale-presente (chega na hora): ${SITE_URL}/vale-presente`,
+    "",
+    "Não quer mais receber estes e-mails? {sair}",
+  ].join("\n");
+  return { assunto: tema.assunto, texto: `${tema.titulo} (automático)`, textoPronto: texto, html, botaoLink: "/categoria/cadeiras" };
+}
+
+async function datasComemorativas(correio: CorreioAberto, lista: Assinante[], content: SiteContent) {
+  if (!lista.length) return 0;
+  const antecedencia = Math.min(60, Math.max(1, Number(textosDaPagina(content.paginas, "natal").linha("antecedencia")) || 21));
+  const vez = dataDaVez(diaBR(), antecedencia);
+  if (!vez) return 0;
+  const chave = `data:${vez.d.id}:${vez.ano}`;
+  if (!(await primeiraVez(chave, 120))) return 0;
+  try {
+    const dados = await campanhaDaData(vez.d.id, vez.dia, vez.prazo, content);
+    await criarCampanha(dados);
+    // a copy to the atelier, like the cadeira da vez
+    const html = dados.html.replace(/,?\s*\{nome\}/g, "").replace(/\{sair\}/g, SITE_URL).replace(/\{ficha\}/g, "");
+    await correio.enviar(correio.email, `[Cópia do que foi para a lista] ${dados.assunto}`, dados.textoPronto.replace(/,?\s*\{nome\}/g, ""), html).catch(() => {});
+    return 1;
+  } catch (err) {
+    await desfazer(chave);
+    console.error("data comemorativa", err);
+    return 0;
+  }
+}
+
+// --- 7. pedido de foto --------------------------------------------------------------
+
+const FOTO_PCT = 10;
+
+export function emailPedidoDeFoto(p: Pick<PedidoCliente, "ref" | "nome"> & { email: string }): Email {
+  const nome = primeiroNome(p.nome);
+  const assunto = `${nome ? `${nome}, manda` : "Manda"} uma foto da sua cadeira na praia? 📸`;
+  const link = `${SITE_URL}/acompanhar/${p.ref}#avaliar`;
+  const sair = linkSair(p.email);
+  const corpo = corpoTexto(
+    `<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.2">Queremos ver a sua cadeira por aí</h1>` +
+      paragrafo(`Oi${nome ? `, ${esc(nome)}` : ""}! A sua cadeira já está aí há algumas semanas. Já levou ela para a praia, para a piscina, para o quintal?`) +
+      paragrafo(`Manda uma foto dela pra gente! Quando ela entrar na galeria de clientes do site, você ganha um <strong>cupom de ${FOTO_PCT}%</strong> para a próxima cadeira (ou para dar de presente).`) +
+      botao("Mandar a minha foto", link) +
+      paragrafo("É rapidinho: escolha a foto, dê as estrelas e escreva uma frase sobre ela.", "font-size:14px;color:#5c584f;text-align:center;margin-top:12px")
+  );
+  const html = envelope({ assunto, previa: `Mande uma foto da sua cadeira e ganhe ${FOTO_PCT}% na próxima.`, corpo, sair, motivo: "Você recebe este e-mail porque comprou no Ateliê SentArte." });
+  const texto = [
+    `Oi${nome ? `, ${nome}` : ""}! Manda uma foto da sua cadeira pra gente?`,
+    `Quando ela entrar na galeria de clientes do site, você ganha um cupom de ${FOTO_PCT}% para a próxima.`,
+    "",
+    `Mandar a minha foto: ${link}`,
+    "",
+    `Não quer mais receber estes e-mails? ${sair}`,
+  ].join("\n");
+  return { assunto, texto, html, cabecalhos: cabecalhosSair(sair) };
+}
+
+async function pedidosDeFoto(correio: CorreioAberto, pedidos: PedidoCliente[]) {
+  const agora = Date.now();
+  const [sairam] = (await redis([["SMEMBERS", "emails:sair"]])) as string[][];
+  const fora = new Set(sairam ?? []);
+  let n = 0;
+  for (const p of pedidos) {
+    const email = p.entrega?.email?.trim().toLowerCase();
+    const entregue = p.etapaEm?.entregue;
+    if (!email || fora.has(email) || p.status !== "pago" || p.etapa !== "entregue" || !entregue || p.origem === "painel" || !p.porTipo) continue;
+    const dias = (agora - entregue) / DIA;
+    if (dias < 20 || dias > 45) continue;
+    const chave = `foto:${p.ref}`;
+    if (!(await primeiraVez(chave, 200))) continue;
+    try {
+      const m = emailPedidoDeFoto({ ref: p.ref, nome: p.nome, email });
+      await correio.enviar(email, m.assunto, m.texto, m.html, m.cabecalhos);
+      n++;
+    } catch (err) {
+      await desfazer(chave);
+      console.error("pedido de foto", err);
+    }
+  }
+  return n;
+}
+
+/** A review with a photo, sent from an order's page, was approved: the customer gets the promised coupon. Once per order. */
+export async function recompensarFoto(ref: string) {
+  if (!redisAtivo()) return false;
+  const p = await lerPedido(ref);
+  const email = p?.entrega?.email?.trim().toLowerCase();
+  if (!p || !email || p.status !== "pago") return false;
+  const chave = `foto-premio:${ref}`;
+  if (!(await primeiraVez(chave, 400))) return false;
+  try {
+    const c = await novoCupomUnico("FOTO", FOTO_PCT, 60, `Foto publicada: ${email}`);
+    const nome = primeiroNome(p.nome);
+    const sair = linkSair(email);
+    const assunto = `${nome ? `${nome}, sua` : "Sua"} foto está no site! Aqui está o seu cupom 🎉`;
+    const corpo = corpoTexto(
+      `<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.2">Obrigado pela foto!</h1>` +
+        paragrafo(`Oi${nome ? `, ${esc(nome)}` : ""}! A sua foto já está na galeria de clientes do Ateliê SentArte. Ficou linda!`) +
+        paragrafo("Como prometido, este cupom é seu, para a próxima cadeira ou para presentear alguém:") +
+        caixaCupom(c.codigo, `${FOTO_PCT}% de desconto`, c.validoAte ? `. Vale até ${dataBR(c.validoAte)}, uma vez.` : "") +
+        botao("Ver as cadeiras", SITE_URL) +
+        paragrafo(`<a href="${SITE_URL}/avaliacoes" style="color:#177a42">Ver a sua foto no site</a>`, "text-align:center;font-size:14px;margin-top:10px")
+    );
+    const html = envelope({ assunto, previa: `Seu cupom de ${FOTO_PCT}%: ${c.codigo}`, corpo, sair, motivo: "Você recebe este e-mail porque comprou no Ateliê SentArte." });
+    const texto = [`Oi${nome ? `, ${nome}` : ""}! A sua foto já está no site. Obrigado!`, "", `Seu cupom: ${c.codigo} (${FOTO_PCT}% de desconto${c.validoAte ? `, até ${dataBR(c.validoAte)}` : ""}).`, SITE_URL].join("\n");
+    const correio = await abrirCorreio();
+    if (!correio) throw new Error("sem Gmail");
+    try {
+      await correio.enviar(email, assunto, texto, html, cabecalhosSair(sair));
+    } finally {
+      correio.fechar();
+    }
+    return true;
+  } catch (err) {
+    await desfazer(chave);
+    console.error("recompensar foto", err);
+    return false;
+  }
+}
+
 // --- runner -----------------------------------------------------------------------
 
 let ultimaTentativa = 0;
 
-/** All four, cheap when there's nothing to do. Never before 9h (Brasília) so nobody gets mail at night. */
+/** All of them, cheap when there's nothing to do. Never before 9h (Brasília) so nobody gets mail at night. */
 export async function rodarAutomacoes() {
   if (!redisAtivo() || Date.now() - ultimaTentativa < 10 * 60_000) return;
   const hora = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Sao_Paulo" }).format(new Date()));
@@ -530,6 +847,9 @@ export async function rodarAutomacoes() {
     await serieBoasVindas(correio, lista, content, pedidos).catch((err) => console.error("automacao 2", err));
     await resumoSemanal(correio).catch((err) => console.error("automacao 3", err));
     await aniversarios(correio, lista).catch((err) => console.error("automacao 4", err));
+    await carrinhosEsquecidos(correio, lista, pedidos).catch((err) => console.error("automacao 5", err));
+    await datasComemorativas(correio, lista, content).catch((err) => console.error("automacao 6", err));
+    await pedidosDeFoto(correio, pedidos).catch((err) => console.error("automacao 7", err));
   } finally {
     correio.fechar();
   }

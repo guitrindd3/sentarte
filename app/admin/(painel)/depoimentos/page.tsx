@@ -57,6 +57,11 @@ export default async function Depoimentos() {
                 <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-ink-soft">
                   <Estrelas valor={a.estrelas} />
                   <span>{quando(a.em)}</span>
+                  {a.ref ? (
+                    <span className="rounded-full bg-verde/10 px-2.5 py-0.5 text-xs font-semibold text-verde-escuro">
+                      Cliente de um pedido: aprovando com foto, ela ganha um cupom de 10% por e-mail
+                    </span>
+                  ) : null}
                 </div>
                 <AdminForm action={aprovarAvaliacaoAction.bind(null, a.id)} className="grid gap-4 sm:grid-cols-[8rem_1fr]">
                   <FotoSlot

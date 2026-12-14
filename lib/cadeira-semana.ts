@@ -328,7 +328,7 @@ ${x.com ? `<div style="font-size:12px;color:${t.suave};text-decoration:line-thro
 ${luzes}
 ${cabecalho}
 ${faixaOferta}
-<tr><td style="padding:0"><a href="${link}"><img src="${esc(abs(m.imagemUrl!))}" alt="Cadeira ${esc(m.nome)}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0"></a></td></tr>
+<tr><td style="padding:0"><a href="${link}?l={ficha}"><img src="${esc(abs(m.imagemUrl!))}" alt="Cadeira ${esc(m.nome)}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0"></a></td></tr>
 <tr><td style="padding:24px 28px 8px;font-size:15px;line-height:1.6">
 <div style="font-size:13px;color:${t.destaque};font-weight:bold">${natal ? "Cadeira de Natal do dia" : anoNovo ? `Cadeira nova para ${ano}` : "A cadeira da vez"}</div>
 <h1 style="margin:4px 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:30px;line-height:1.15;color:#241f1a">${esc(m.nome)}</h1>
@@ -337,7 +337,7 @@ ${faixaOferta}
 ${tabelaTamanhos}
 ${caixaOferta}
 ${fecho ? `<p style="margin:16px 0 0;font-size:14px;color:${t.suave}">${esc(fecho)}</p>` : ""}
-<p style="margin:22px 0 24px;text-align:center"><a href="${link}" style="display:inline-block;background:${t.botao};color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:15px 34px;border-radius:999px">Quero essa cadeira</a></p>
+<p style="margin:22px 0 24px;text-align:center"><a href="${link}?l={ficha}" style="display:inline-block;background:${t.botao};color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:15px 34px;border-radius:999px">Quero essa cadeira</a></p>
 </td></tr>
 ${blocoSelos}
 ${blocoAvaliacao}

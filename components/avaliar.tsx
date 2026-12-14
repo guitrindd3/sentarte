@@ -23,12 +23,15 @@ export function Avaliar({
   nomeInicial,
   cidadeInicial,
   abertoInicial = false,
+  pedidoRef,
 }: {
   googleUrl?: string;
   /** Prefilled from the order on /acompanhar/<ref> (the review e-mail's link). */
   nomeInicial?: string;
   cidadeInicial?: string;
   abertoInicial?: boolean;
+  /** The order's reference on /acompanhar/<ref>: a published photo earns the customer a coupon (lib/automacoes.ts). */
+  pedidoRef?: string;
 }) {
   const [aberto, setAberto] = useState(abertoInicial);
   const [estrelas, setEstrelas] = useState(0);
@@ -78,7 +81,7 @@ export function Avaliar({
           const res = await fetch("/api/avaliacoes", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ estrelas, nome: f.get("nome"), cidade: f.get("cidade"), texto: f.get("texto"), site: f.get("site"), vid: idDaVisita(), foto: foto || undefined }),
+            body: JSON.stringify({ estrelas, nome: f.get("nome"), cidade: f.get("cidade"), texto: f.get("texto"), site: f.get("site"), vid: idDaVisita(), foto: foto || undefined, ref: pedidoRef }),
           });
           const j = (await res.json()) as { ok?: boolean; erro?: string };
           if (!res.ok || !j.ok) throw new Error(j.erro || "Não deu para enviar agora.");
