@@ -11,7 +11,8 @@ import { listarAssinantes } from "./lista-email";
 import { ANO_NOVO_ATE, anoQueVem, CODIGO_ANO_NOVO, naEpocaDeAnoNovo, PERCENTUAL_ANO_NOVO } from "./ano-novo";
 import { CODIGO_NATAL, NATAL_ATE, naEpocaDeNatal, PERCENTUAL_NATAL } from "./natal";
 import { SITE_URL } from "./nav";
-import { ORDEM_TIPOS, precoDoModelo, TIPOS_CADEIRA } from "./offer";
+import { MINIATURAS_EMAIL } from "./fotos-email";
+import { ORDEM_TIPOS, PARCELAS_MAX, PIX_DESCONTO, precoCadeira, precoDoModelo, TIPOS_CADEIRA } from "./offer";
 import { produtosDaLoja, type Grupo, type Produto } from "./produtos";
 import { redis, redisAtivo } from "./redis";
 
@@ -120,6 +121,8 @@ type Oferta = {
   /** "em qualquer cadeira" / "levando 3 cadeiras ou mais" */
   condicao: string;
   validade?: string;
+  /** Last day (YYYY-MM-DD), for "faltam N dias". */
+  fim?: string;
   /** % off one chair, to show the price with it. */
   percentualUmaCadeira?: number;
 };
@@ -134,15 +137,16 @@ async function ofertaDoDia(cfg: ConfigSemanal, epoca: Epoca, hoje: string): Prom
         rotulo: rotuloDesconto(c),
         condicao: c.minCadeiras > 1 ? `levando ${c.minCadeiras} cadeiras ou mais` : "em qualquer cadeira",
         validade: c.validoAte ? `até ${dataBR(c.validoAte)}` : undefined,
+        fim: c.validoAte,
         percentualUmaCadeira: c.tipo === "percentual" && c.minCadeiras <= 1 ? c.valor : undefined,
       };
     }
   }
   if (epoca === "natal") {
-    return { codigo: CODIGO_NATAL, rotulo: `${PERCENTUAL_NATAL}%`, condicao: "em qualquer cadeira", validade: `até ${dataBR(`${hoje.slice(0, 4)}-${NATAL_ATE}`)}`, percentualUmaCadeira: PERCENTUAL_NATAL };
+    return { codigo: CODIGO_NATAL, rotulo: `${PERCENTUAL_NATAL}%`, condicao: "em qualquer cadeira", validade: `até ${dataBR(`${hoje.slice(0, 4)}-${NATAL_ATE}`)}`, fim: `${hoje.slice(0, 4)}-${NATAL_ATE}`, percentualUmaCadeira: PERCENTUAL_NATAL };
   }
   if (epoca === "anonovo") {
-    return { codigo: CODIGO_ANO_NOVO, rotulo: `${PERCENTUAL_ANO_NOVO}%`, condicao: "em qualquer cadeira", validade: `até ${ANO_NOVO_ATE.split("-").reverse().join("/")}`, percentualUmaCadeira: PERCENTUAL_ANO_NOVO };
+    return { codigo: CODIGO_ANO_NOVO, rotulo: `${PERCENTUAL_ANO_NOVO}%`, condicao: "em qualquer cadeira", validade: `até ${ANO_NOVO_ATE.split("-").reverse().join("/")}`, fim: `${anoQueVem(hoje)}-${ANO_NOVO_ATE}`, percentualUmaCadeira: PERCENTUAL_ANO_NOVO };
   }
   const auto = (await cuponsAutomaticos()).filter((c) => !c.vale).sort((a, b) => a.minCadeiras - b.minCadeiras)[0];
   if (!auto) return null;
@@ -152,6 +156,9 @@ async function ofertaDoDia(cfg: ConfigSemanal, epoca: Epoca, hoje: string): Prom
     percentualUmaCadeira: auto.tipo === "percentual" && auto.minCadeiras <= 1 ? auto.valor : undefined,
   };
 }
+
+/** Whole days from `hoje` to `fim` (both YYYY-MM-DD). */
+const diasAte = (hoje: string, fim: string) => Math.round((Date.parse(`${fim}T12:00:00Z`) - Date.parse(`${hoje}T12:00:00Z`)) / 86_400_000);
 
 const ASSUNTOS_NATAL = [
   (n: string) => `🎄 A cadeira de Natal de hoje, {nome}: ${n}`,
@@ -192,7 +199,7 @@ export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal, content:
     : anoNovo
       ? `Oi, {nome}! Ano novo, cadeira nova: ${ano} começa com o pé na areia. A escolhida de hoje é a ${m.nome}.`
       : `Oi, {nome}! A cadeira da vez no Ateliê SentArte é a ${m.nome}.`;
-  const fecho = desenho ? "" : "Quer o nome de alguém trançado no encosto? É só escolher \"Personalizado\" na página dela.";
+  const fecho = desenho || m.inclui?.nome ? "" : `Quer o nome de alguém trançado no encosto? Escolha "Personalizado" na página dela (+ ${(Math.round((precoCadeira(true) - precoCadeira(false)) * 100) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}).`;
   const tamanhos = ORDEM_TIPOS.map((tipo) => {
     const preco = precoDoModelo(m, desenho, tipo);
     const com = oferta?.percentualUmaCadeira ? Math.round(preco * (1 - oferta.percentualUmaCadeira / 100) * 100) / 100 : null;
@@ -201,6 +208,12 @@ export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal, content:
   const ordem = ordemDasCadeiras(produtosDaLoja(content));
   const i = ordem.findIndex((x) => x.slug === p.slug);
   const outras = [1, 2, 3].map((k) => ordem[(i + k) % ordem.length]).filter((x) => x && x.slug !== p.slug);
+  const precoOferta = (v: number) => (oferta?.percentualUmaCadeira ? Math.round(v * (1 - oferta.percentualUmaCadeira / 100) * 100) / 100 : null);
+  const faltam = oferta?.fim ? diasAte(hoje, oferta.fim) : null;
+  const urgencia = faltam === null || faltam < 0 ? "" : faltam === 0 ? "Último dia!" : faltam === 1 ? "Acaba amanhã!" : faltam <= 20 ? `Faltam ${faltam} dias.` : "";
+  // a real customer review (admin Depoimentos), a different one each time
+  const avaliacoes = (content.depoimentos ?? []).filter((d) => (d.estrelas ?? 5) >= 4 && d.texto?.trim().length >= 15);
+  const avaliacao = avaliacoes.length ? avaliacoes[vez % avaliacoes.length] : null;
   const insta = content.site.instagramHandle?.replace(/^@/, "");
   const zap = content.site.whatsappNumero?.replace(/\D/g, "");
 
@@ -217,7 +230,7 @@ export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal, content:
     "",
     ...tamanhos.map((x) => `- ${x.rotulo}: ${brl(x.preco)}${x.com ? ` (${brl(x.com)} com o desconto)` : ""}`),
     "",
-    linhaOferta,
+    linhaOferta + (urgencia ? ` ${urgencia}` : ""),
     fecho,
     "",
     `Ver a cadeira: ${link}`,
@@ -242,10 +255,32 @@ export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal, content:
     : anoNovo
       ? `<tr><td style="background:${t.faixa};padding:12px 28px 18px;text-align:center;font-family:Georgia,'Times New Roman',serif;color:${t.faixaTexto}"><div style="font-size:13px;letter-spacing:2px;color:#e8e2d0">Ateliê SentArte</div><div style="font-size:28px;margin-top:4px">Feliz ${ano} ✨</div></td></tr>`
       : `<tr><td style="background:${t.faixa};padding:18px 28px;text-align:center;font-family:Georgia,'Times New Roman',serif;color:${t.faixaTexto};font-size:20px;letter-spacing:1px">Ateliê SentArte</td></tr>`;
+  const faixaOferta = oferta
+    ? `<tr><td style="background:${natal ? "#a3262a" : anoNovo ? "#d4af37" : t.destaque};padding:10px 18px;text-align:center;font-size:14px;line-height:1.4;color:${anoNovo ? "#14213d" : "#ffffff"}"><strong>${esc(oferta.rotulo)} de desconto ${esc(oferta.condicao)}</strong>${oferta.codigo ? ` com o cupom <strong>${esc(oferta.codigo)}</strong>` : ""}${urgencia ? ` · ${esc(urgencia)}` : ""}</td></tr>`
+    : "";
+  const selos = [
+    ["🧶", "Trançada à mão no ateliê"],
+    ["🚚", "Enviamos para todo o Brasil"],
+    ["💳", `Até ${PARCELAS_MAX}x no cartão`],
+    ["⚡", `${Math.round(PIX_DESCONTO * 100)}% a menos no Pix`],
+  ];
+  const blocoSelos = `<tr><td style="padding:4px 22px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${selos
+    .map(([i, txt]) => `<td width="25%" valign="top" style="padding:0 4px;text-align:center;font-size:12px;line-height:1.35;color:${t.suave}"><div style="font-size:22px;line-height:1.2">${i}</div>${esc(txt)}</td>`)
+    .join("")}</tr></table></td></tr>`;
+  const blocoAvaliacao = avaliacao
+    ? `<tr><td style="padding:0 28px 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-left:3px solid ${natal ? "#c9a24a" : anoNovo ? "#d4af37" : t.linha};padding:6px 0 6px 16px">
+<div style="color:#e0a526;font-size:16px;letter-spacing:2px">${"★".repeat(avaliacao.estrelas ?? 5)}</div>
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.45;color:#241f1a;margin-top:4px">“${esc(avaliacao.texto.trim())}”</div>
+<div style="font-size:13px;color:${t.suave};margin-top:6px">${esc(avaliacao.nome)}${avaliacao.cidade ? `, ${esc(avaliacao.cidade)}` : ""} · cliente do ateliê</div>
+</td></tr></table></td></tr>`
+    : "";
+  const blocoInsta = insta
+    ? `<tr><td style="padding:0 28px 24px;text-align:center"><div style="font-size:14px;color:${t.suave};margin-bottom:10px">Veja as cadeiras sendo trançadas, todo dia, no Instagram</div><a href="https://instagram.com/${esc(insta)}" style="display:inline-block;border:1.5px solid #241f1a;color:#241f1a;text-decoration:none;font-weight:bold;font-size:14px;padding:10px 22px;border-radius:999px">@${esc(insta)}</a></td></tr>`
+    : "";
   const caixaOferta = oferta
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 4px"><tr><td style="border:2px dashed ${natal ? "#c9a24a" : anoNovo ? "#d4af37" : t.linha};background:${natal ? "#fbf3e1" : anoNovo ? "#fbf6e6" : "#f6efe3"};border-radius:12px;padding:16px 18px;text-align:center">
 <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;color:${t.destaque}">${esc(oferta.rotulo)} de desconto</div>
-<div style="margin-top:4px;font-size:14px;color:${t.suave}">${esc(oferta.condicao)}${oferta.validade ? `, ${esc(oferta.validade)}` : ""}</div>
+<div style="margin-top:4px;font-size:14px;color:${t.suave}">${esc(oferta.condicao)}${oferta.validade ? `, ${esc(oferta.validade)}` : ""}${urgencia ? `. <strong style="color:${t.destaque}">${esc(urgencia)}</strong>` : ""}</div>
 ${oferta.codigo ? `<div style="margin-top:10px"><span style="display:inline-block;background:#ffffff;border:1px solid ${t.linha};border-radius:8px;padding:8px 14px;font-family:'Courier New',monospace;font-size:17px;font-weight:bold;letter-spacing:1px;color:#241f1a">${esc(oferta.codigo)}</span></div><div style="margin-top:6px;font-size:12px;color:${t.suave}">Digite no carrinho, em "Tem cupom de desconto?"</div>` : `<div style="margin-top:6px;font-size:12px;color:${t.suave}">Já entra sozinho no carrinho.</div>`}
 </td></tr></table>`
     : "";
@@ -260,7 +295,11 @@ ${x.com ? `<div style="font-size:12px;color:${t.suave};text-decoration:line-thro
   const blocoOutras = outras.length
     ? `<tr><td style="padding:6px 24px 22px"><div style="font-family:Georgia,'Times New Roman',serif;font-size:18px;color:#241f1a;margin:0 4px 10px">Outras que estão saindo do ateliê</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${outras
         .map(
-          (o) => `<td width="33%" valign="top" style="padding:0 4px"><a href="${SITE_URL}/cadeira/${o.slug}" style="text-decoration:none;color:#241f1a"><img src="${esc(abs(o.base.imagemUrl!))}" alt="${esc(o.base.nome)}" width="160" style="display:block;width:100%;height:auto;border-radius:8px;border:0"><div style="font-size:13px;margin-top:6px">${esc(o.base.nome)}</div></a></td>`
+          (o) => `<td width="33%" valign="top" style="padding:0 4px"><a href="${SITE_URL}/cadeira/${o.slug}" style="text-decoration:none;color:#241f1a"><img src="${esc(MINIATURAS_EMAIL.has(o.slug) ? `${SITE_URL}/email/${o.slug}.jpg` : abs(o.base.imagemUrl!))}" alt="${esc(o.base.nome)}" width="160" style="display:block;width:100%;height:auto;border-radius:10px;border:0"><div style="font-size:14px;font-weight:bold;margin-top:8px">${esc(o.base.nome)}</div>${(() => {
+            const v = precoDoModelo(o.base, grupoDoModelo(o.base) === "desenhos", "normal");
+            const c = precoOferta(v);
+            return c ? `<div style="font-size:12px;color:${t.suave}"><span style="text-decoration:line-through">${brl(v)}</span> <strong style="color:${t.destaque}">${brl(c)}</strong></div>` : `<div style="font-size:12px;color:${t.suave}">${brl(v)}</div>`;
+          })()}</a></td>`
         )
         .join("")}</tr></table></td></tr>`
     : "";
@@ -288,6 +327,7 @@ ${x.com ? `<div style="font-size:12px;color:${t.suave};text-decoration:line-thro
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${t.papel};border-radius:16px;overflow:hidden;border:1px solid ${t.linha}">
 ${luzes}
 ${cabecalho}
+${faixaOferta}
 <tr><td style="padding:0"><a href="${link}"><img src="${esc(abs(m.imagemUrl!))}" alt="Cadeira ${esc(m.nome)}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0"></a></td></tr>
 <tr><td style="padding:24px 28px 8px;font-size:15px;line-height:1.6">
 <div style="font-size:13px;color:${t.destaque};font-weight:bold">${natal ? "Cadeira de Natal do dia" : anoNovo ? `Cadeira nova para ${ano}` : "A cadeira da vez"}</div>
@@ -299,8 +339,11 @@ ${caixaOferta}
 ${fecho ? `<p style="margin:16px 0 0;font-size:14px;color:${t.suave}">${esc(fecho)}</p>` : ""}
 <p style="margin:22px 0 24px;text-align:center"><a href="${link}" style="display:inline-block;background:${t.botao};color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:15px 34px;border-radius:999px">Quero essa cadeira</a></p>
 </td></tr>
+${blocoSelos}
+${blocoAvaliacao}
 ${blocoVale}
 ${blocoOutras}
+${blocoInsta}
 <tr><td style="padding:16px 28px 20px;border-top:1px solid ${t.linha};text-align:center;font-size:12px;line-height:1.7;color:${t.suave}">
 Feita à mão no Ateliê SentArte, enviamos para todo o Brasil.<br>${redes}<br>
 Você recebe este e-mail porque pediu novidades e cupons do ateliê. <a href="{sair}" style="color:${t.suave}">Não quero mais receber</a>
