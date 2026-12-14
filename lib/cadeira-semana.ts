@@ -8,6 +8,7 @@ import { cuponsAutomaticos, listarCupons, motivoInvalido } from "./cupons-store"
 import { diaBR } from "./estatisticas";
 import { grupoDoModelo } from "./grupos";
 import { listarAssinantes } from "./lista-email";
+import { ANO_NOVO_ATE, anoQueVem, CODIGO_ANO_NOVO, naEpocaDeAnoNovo, PERCENTUAL_ANO_NOVO } from "./ano-novo";
 import { CODIGO_NATAL, NATAL_ATE, naEpocaDeNatal, PERCENTUAL_NATAL } from "./natal";
 import { SITE_URL } from "./nav";
 import { ORDEM_TIPOS, precoDoModelo, TIPOS_CADEIRA } from "./offer";
@@ -23,7 +24,10 @@ import { redis, redisAtivo } from "./redis";
 // list as a normal campaign (same queue, Gmail limit and unsubscribe link as
 // lib/campanhas.ts). Chairs take turns with the groups alternating (boho, a
 // desenho, a team…) until every chair with a photo has gone; then a new round.
-// In December the e-mail wears Christmas colours and offers NATALNASENTARTE10.
+// From 1 to 25 December the e-mail wears Christmas colours and offers
+// NATALNASENTARTE10; from 26 December to 15 January ("depois do de natal vc vai
+// lançar o de ano novo") night-blue and gold New Year colours and ANONOVO10.
+// Both festive windows use `diasNatal`.
 // Runs from the daily cron and site visits (lib/lembretes.ts
 // talvezRodarLembretes); a per-day Redis key makes it go once.
 
@@ -38,7 +42,7 @@ export type ConfigSemanal = {
   ligado: boolean;
   /** 0 = domingo … 6 = sábado: the day outside Christmas. */
   dia: number;
-  /** Days from 1 to 25 December (Mon/Wed/Fri by default). */
+  /** Days in the festive windows, Christmas and New Year (1 Dec – 15 Jan; Mon/Wed/Fri by default). */
   diasNatal?: number[];
   cupom?: string;
 };
@@ -61,9 +65,12 @@ export async function salvarConfigSemanal(c: ConfigSemanal) {
 const diaDaSemana = (dia: string) => new Date(`${dia}T12:00:00Z`).getUTCDay();
 const horaBR = () => Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Sao_Paulo" }).format(new Date()));
 
-/** The weekdays it sends on, on this date (Christmas has its own). */
+type Epoca = "natal" | "anonovo" | null;
+const epocaDe = (hoje: string): Epoca => (naEpocaDeNatal(hoje) ? "natal" : naEpocaDeAnoNovo(hoje) ? "anonovo" : null);
+
+/** The weekdays it sends on, on this date (Christmas and New Year have their own). */
 export function diasDeEnvio(cfg: ConfigSemanal, hoje = diaBR()) {
-  return naEpocaDeNatal(hoje) && cfg.diasNatal?.length ? cfg.diasNatal : [cfg.dia];
+  return epocaDe(hoje) && cfg.diasNatal?.length ? cfg.diasNatal : [cfg.dia];
 }
 
 /** "segunda, quarta e sexta" */
@@ -118,7 +125,7 @@ type Oferta = {
 };
 
 /** The coupon picked in the admin, else the Christmas one in December, else the automatic one. */
-async function ofertaDoDia(cfg: ConfigSemanal, natal: boolean, hoje: string): Promise<Oferta | null> {
+async function ofertaDoDia(cfg: ConfigSemanal, epoca: Epoca, hoje: string): Promise<Oferta | null> {
   if (cfg.cupom) {
     const c = (await listarCupons()).find((x) => x.codigo === cfg.cupom && !x.vale);
     if (c && !motivoInvalido(c)) {
@@ -131,8 +138,11 @@ async function ofertaDoDia(cfg: ConfigSemanal, natal: boolean, hoje: string): Pr
       };
     }
   }
-  if (natal) {
+  if (epoca === "natal") {
     return { codigo: CODIGO_NATAL, rotulo: `${PERCENTUAL_NATAL}%`, condicao: "em qualquer cadeira", validade: `até ${dataBR(`${hoje.slice(0, 4)}-${NATAL_ATE}`)}`, percentualUmaCadeira: PERCENTUAL_NATAL };
+  }
+  if (epoca === "anonovo") {
+    return { codigo: CODIGO_ANO_NOVO, rotulo: `${PERCENTUAL_ANO_NOVO}%`, condicao: "em qualquer cadeira", validade: `até ${ANO_NOVO_ATE.split("-").reverse().join("/")}`, percentualUmaCadeira: PERCENTUAL_ANO_NOVO };
   }
   const auto = (await cuponsAutomaticos()).filter((c) => !c.vale).sort((a, b) => a.minCadeiras - b.minCadeiras)[0];
   if (!auto) return null;
@@ -148,6 +158,11 @@ const ASSUNTOS_NATAL = [
   (n: string) => `🎁 Presente que dura verões: cadeira ${n}`,
   (n: string) => `🎄 ${n}, trançada à mão para o seu Natal`,
 ];
+const ASSUNTOS_ANO_NOVO = [
+  (n: string, ano: number) => `✨ Cadeira nova para ${ano}, {nome}: ${n}`,
+  (n: string, ano: number) => `🥂 Comece ${ano} na praia: cadeira ${n} com 10%`,
+  (n: string, ano: number) => `✨ ${n}: a primeira cadeira do seu ${ano}`,
+];
 const ASSUNTOS = [
   (n: string) => `A cadeira da vez, {nome}: ${n}`,
   (n: string) => `Conheça a ${n}, trançada à mão no ateliê`,
@@ -156,21 +171,27 @@ const ASSUNTOS = [
 
 type Tema = { fundo: string; faixa: string; faixaTexto: string; destaque: string; botao: string; papel: string; linha: string; suave: string };
 const TEMA_NATAL: Tema = { fundo: "#f4efe6", faixa: "#1d4a36", faixaTexto: "#f6e7c1", destaque: "#a3262a", botao: "#1f9d55", papel: "#fffdf8", linha: "#e3d3b4", suave: "#5c584f" };
+const TEMA_ANO_NOVO: Tema = { fundo: "#eef0f5", faixa: "#14213d", faixaTexto: "#f3d98b", destaque: "#9a7419", botao: "#1f9d55", papel: "#fffdf8", linha: "#ddd3bd", suave: "#5c584f" };
 const TEMA: Tema = { fundo: "#faf7f2", faixa: "#241c14", faixaTexto: "#f4ead8", destaque: "#8a5a2b", botao: "#1f9d55", papel: "#fffefb", linha: "#d9c9ac", suave: "#5c584f" };
 
 /** The whole e-mail for this chair, with `{nome}` and `{sair}` left to fill per person. */
 export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal, content: SiteContent, vez = 0, hoje = diaBR()) {
-  const natal = naEpocaDeNatal(hoje);
-  const t = natal ? TEMA_NATAL : TEMA;
+  const epoca = epocaDe(hoje);
+  const natal = epoca === "natal";
+  const anoNovo = epoca === "anonovo";
+  const ano = anoQueVem(hoje);
+  const t = natal ? TEMA_NATAL : anoNovo ? TEMA_ANO_NOVO : TEMA;
   const m = p.base;
   const desenho = grupoDoModelo(m) === "desenhos";
-  const oferta = await ofertaDoDia(cfg, natal, hoje);
+  const oferta = await ofertaDoDia(cfg, epoca, hoje);
   const link = `${SITE_URL}/cadeira/${p.slug}`;
   const descricao = m.descricao?.trim().replace(/\s*\n\s*/g, " ") || "Trançada à mão em corda náutica sobre estrutura de alumínio, do jeito que sai do nosso ateliê.";
-  const assunto = (natal ? ASSUNTOS_NATAL : ASSUNTOS)[vez % 3](m.nome);
+  const assunto = (natal ? ASSUNTOS_NATAL : anoNovo ? ASSUNTOS_ANO_NOVO : ASSUNTOS)[vez % 3](m.nome, ano);
   const abertura = natal
     ? `Oi, {nome}! Natal na praia pede cadeira nova. A escolhida de hoje é a ${m.nome}.`
-    : `Oi, {nome}! A cadeira da vez no Ateliê SentArte é a ${m.nome}.`;
+    : anoNovo
+      ? `Oi, {nome}! Ano novo, cadeira nova: ${ano} começa com o pé na areia. A escolhida de hoje é a ${m.nome}.`
+      : `Oi, {nome}! A cadeira da vez no Ateliê SentArte é a ${m.nome}.`;
   const fecho = desenho ? "" : "Quer o nome de alguém trançado no encosto? É só escolher \"Personalizado\" na página dela.";
   const tamanhos = ORDEM_TIPOS.map((tipo) => {
     const preco = precoDoModelo(m, desenho, tipo);
@@ -201,6 +222,7 @@ export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal, content:
     "",
     `Ver a cadeira: ${link}`,
     natal ? `\nPresente de última hora? O vale-presente chega na hora, por e-mail: ${SITE_URL}/vale-presente` : "",
+    anoNovo ? `\nComeçou ${ano} sem presente para alguém? O vale-presente chega na hora, por e-mail: ${SITE_URL}/vale-presente` : "",
     "",
     "Ateliê SentArte",
     SITE_URL,
@@ -212,12 +234,16 @@ export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal, content:
 
   const luzes = natal
     ? `<tr><td style="background:${t.faixa};padding:10px 0 0;text-align:center;font-size:0;line-height:0">${Array.from({ length: 13 }, (_, k) => `<span style="display:inline-block;width:9px;height:9px;margin:0 9px;border-radius:50%;background:${["#e8b64c", "#c8343a", "#f6e7c1", "#5fae6a"][k % 4]}"></span>`).join("")}</td></tr>`
-    : "";
+    : anoNovo
+      ? `<tr><td style="background:${t.faixa};padding:12px 0 0;text-align:center;font-size:0;line-height:0">${Array.from({ length: 17 }, (_, k) => `<span style="display:inline-block;width:${k % 3 === 0 ? 4 : 7}px;height:${k % 3 === 0 ? 10 : 7}px;margin:${k % 2 ? 6 : 0}px 7px 0;border-radius:${k % 3 === 0 ? "2px" : "50%"};background:${["#f3d98b", "#d4af37", "#ffffff", "#c0c6d4"][k % 4]}"></span>`).join("")}</td></tr>`
+      : "";
   const cabecalho = natal
     ? `<tr><td style="background:${t.faixa};padding:14px 28px 18px;text-align:center;font-family:Georgia,'Times New Roman',serif;color:${t.faixaTexto}"><div style="font-size:13px;letter-spacing:2px">Ateliê SentArte</div><div style="font-size:26px;margin-top:4px">Feliz Natal 🎄</div></td></tr>`
-    : `<tr><td style="background:${t.faixa};padding:18px 28px;text-align:center;font-family:Georgia,'Times New Roman',serif;color:${t.faixaTexto};font-size:20px;letter-spacing:1px">Ateliê SentArte</td></tr>`;
+    : anoNovo
+      ? `<tr><td style="background:${t.faixa};padding:12px 28px 18px;text-align:center;font-family:Georgia,'Times New Roman',serif;color:${t.faixaTexto}"><div style="font-size:13px;letter-spacing:2px;color:#e8e2d0">Ateliê SentArte</div><div style="font-size:28px;margin-top:4px">Feliz ${ano} ✨</div></td></tr>`
+      : `<tr><td style="background:${t.faixa};padding:18px 28px;text-align:center;font-family:Georgia,'Times New Roman',serif;color:${t.faixaTexto};font-size:20px;letter-spacing:1px">Ateliê SentArte</td></tr>`;
   const caixaOferta = oferta
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 4px"><tr><td style="border:2px dashed ${natal ? "#c9a24a" : t.linha};background:${natal ? "#fbf3e1" : "#f6efe3"};border-radius:12px;padding:16px 18px;text-align:center">
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 4px"><tr><td style="border:2px dashed ${natal ? "#c9a24a" : anoNovo ? "#d4af37" : t.linha};background:${natal ? "#fbf3e1" : anoNovo ? "#fbf6e6" : "#f6efe3"};border-radius:12px;padding:16px 18px;text-align:center">
 <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;color:${t.destaque}">${esc(oferta.rotulo)} de desconto</div>
 <div style="margin-top:4px;font-size:14px;color:${t.suave}">${esc(oferta.condicao)}${oferta.validade ? `, ${esc(oferta.validade)}` : ""}</div>
 ${oferta.codigo ? `<div style="margin-top:10px"><span style="display:inline-block;background:#ffffff;border:1px solid ${t.linha};border-radius:8px;padding:8px 14px;font-family:'Courier New',monospace;font-size:17px;font-weight:bold;letter-spacing:1px;color:#241f1a">${esc(oferta.codigo)}</span></div><div style="margin-top:6px;font-size:12px;color:${t.suave}">Digite no carrinho, em "Tem cupom de desconto?"</div>` : `<div style="margin-top:6px;font-size:12px;color:${t.suave}">Já entra sozinho no carrinho.</div>`}
@@ -238,13 +264,22 @@ ${x.com ? `<div style="font-size:12px;color:${t.suave};text-decoration:line-thro
         )
         .join("")}</tr></table></td></tr>`
     : "";
-  const blocoVale = natal
-    ? `<tr><td style="padding:0 28px 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${t.faixa};border-radius:12px;padding:16px 18px;color:${t.faixaTexto};font-size:14px;line-height:1.5">🎁 <strong>Presente de última hora?</strong> O vale-presente chega na hora, por e-mail, e a pessoa escolhe a cadeira que quiser. <a href="${SITE_URL}/vale-presente" style="color:#f6e7c1;font-weight:bold">Ver os vales</a></td></tr></table></td></tr>`
+  const vale = natal
+    ? "🎁 <strong>Presente de última hora?</strong> O vale-presente chega na hora, por e-mail, e a pessoa escolhe a cadeira que quiser."
+    : anoNovo
+      ? `🥂 <strong>Começou ${ano} devendo um presente?</strong> O vale-presente chega na hora, por e-mail, e a pessoa escolhe a cadeira que quiser.`
+      : "";
+  const blocoVale = vale
+    ? `<tr><td style="padding:0 28px 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${t.faixa};border-radius:12px;padding:16px 18px;color:${natal ? t.faixaTexto : "#e8e2d0"};font-size:14px;line-height:1.5">${vale} <a href="${SITE_URL}/vale-presente" style="color:${t.faixaTexto};font-weight:bold">Ver os vales</a></td></tr></table></td></tr>`
     : "";
   const redes = [insta ? `<a href="https://instagram.com/${esc(insta)}" style="color:${t.suave}">Instagram</a>` : "", zap ? `<a href="https://wa.me/${zap}" style="color:${t.suave}">WhatsApp</a>` : "", `<a href="${SITE_URL}" style="color:${t.suave}">sentarte.com.br</a>`]
     .filter(Boolean)
     .join(" &nbsp;·&nbsp; ");
-  const previa = natal ? `${m.nome} com ${PERCENTUAL_NATAL}% no Natal. Trançada à mão, enviamos para todo o Brasil.` : `${m.nome}, trançada à mão no ateliê. Enviamos para todo o Brasil.`;
+  const previa = natal
+    ? `${m.nome} com ${PERCENTUAL_NATAL}% no Natal. Trançada à mão, enviamos para todo o Brasil.`
+    : anoNovo
+      ? `${m.nome} com ${PERCENTUAL_ANO_NOVO}% para começar ${ano}. Trançada à mão, enviamos para todo o Brasil.`
+      : `${m.nome}, trançada à mão no ateliê. Enviamos para todo o Brasil.`;
 
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(assunto)}</title></head>
 <body style="margin:0;background:${t.fundo};font-family:Arial,Helvetica,sans-serif;color:#241f1a">
@@ -255,7 +290,7 @@ ${luzes}
 ${cabecalho}
 <tr><td style="padding:0"><a href="${link}"><img src="${esc(abs(m.imagemUrl!))}" alt="Cadeira ${esc(m.nome)}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0"></a></td></tr>
 <tr><td style="padding:24px 28px 8px;font-size:15px;line-height:1.6">
-<div style="font-size:13px;color:${t.destaque};font-weight:bold">${natal ? "Cadeira de Natal do dia" : "A cadeira da vez"}</div>
+<div style="font-size:13px;color:${t.destaque};font-weight:bold">${natal ? "Cadeira de Natal do dia" : anoNovo ? `Cadeira nova para ${ano}` : "A cadeira da vez"}</div>
 <h1 style="margin:4px 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:30px;line-height:1.15;color:#241f1a">${esc(m.nome)}</h1>
 <p style="margin:0 0 10px">${esc(abertura)}</p>
 <p style="margin:0;color:#3d372f">${esc(descricao)}</p>

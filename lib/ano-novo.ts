@@ -1,9 +1,19 @@
 // New Year on the site (user 2026-11-12, after approving the preview: "gostei do
 // ano novo, pode deixar para subir no site também, quando acabar o do Natal").
 // Every year from 26 December to 15 January (Brasília, both inclusive) the
-// decorations in components/ano-novo.tsx show. No coupon (the Christmas one
-// ends on 25/12). The year being celebrated is computed, never hard-coded.
-// Shared by server and browser: pure date math only.
+// decorations in components/ano-novo.tsx show. The year being celebrated is
+// computed, never hard-coded. Shared by server and browser: pure date math only.
+//
+// Coupon ANONOVO10 (user 2026-12-14: "depois do de natal vc vai lançar o de ano
+// novo... com as promoções de ano novo"): 10% on chairs, typed, only in this
+// window — virtual like NATALNASENTARTE10 (lib/cupons-store.ts buscarCupom), the
+// offer of the New Year "cadeira da vez" e-mails (lib/cadeira-semana.ts).
+
+import type { CupomPublico } from "./cupom";
+
+export const CODIGO_ANO_NOVO = "ANONOVO10";
+export const PERCENTUAL_ANO_NOVO = 10;
+export const cupomAnoNovo = (): CupomPublico => ({ codigo: CODIGO_ANO_NOVO, tipo: "percentual", valor: PERCENTUAL_ANO_NOVO, minCadeiras: 1, automatico: false });
 
 /** MM-DD, both inclusive; the window crosses the turn of the year. */
 export const ANO_NOVO_DE = "12-26";

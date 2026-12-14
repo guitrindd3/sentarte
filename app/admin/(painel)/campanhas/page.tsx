@@ -166,7 +166,7 @@ export default async function Campanhas() {
 
       <Card
         titulo="Cadeira da vez (automático)"
-        descricao="Uma cadeira vai sozinha para a lista por e-mail, com foto, preços dos 3 tamanhos, a oferta e mais 3 cadeiras. Os tipos se revezam (boho, desenho, time…) até passar por todas; depois começa de novo. De 1 a 25 de dezembro o e-mail fica de Natal e oferece o cupom de Natal."
+        descricao="Uma cadeira vai sozinha para a lista por e-mail, com foto, preços dos 3 tamanhos, a oferta e mais 3 cadeiras. Os tipos se revezam (boho, desenho, time…) até passar por todas; depois começa de novo. De 1 a 25 de dezembro o e-mail fica de Natal (cupom NATALNASENTARTE10); de 26 de dezembro a 15 de janeiro, de Ano Novo (cupom ANONOVO10)."
         acao={
           cfgSemanal.ligado ? (
             <span className="rounded-full bg-verde px-3 py-1 text-xs font-semibold text-paper">Ligado</span>
@@ -199,9 +199,9 @@ export default async function Campanhas() {
                 ))}
               </select>
             </Field>
-            <Field label="Oferta do e-mail" dica="Vazio: no Natal, o cupom de Natal (10%); no resto do ano, o desconto que já entra sozinho no carrinho.">
+            <Field label="Oferta do e-mail" dica="Vazio: no Natal, o cupom de Natal; no Ano Novo, o ANONOVO10 (10%); no resto do ano, o desconto que já entra sozinho.">
               <select name="cupom" defaultValue={cfgSemanal.cupom ?? ""} className={inputClass}>
-                <option value="">Automático (Natal: cupom de Natal)</option>
+                <option value="">Automático (cupom de Natal / de Ano Novo)</option>
                 {cupons.map((c) => {
                   const m = motivoInvalido(c);
                   return (
@@ -217,7 +217,7 @@ export default async function Campanhas() {
           </div>
           <fieldset className="rounded-xl bg-canvas px-4 py-3 text-sm">
             <legend className="sr-only">Dias no Natal</legend>
-            <p className="font-semibold text-ink">Dias no Natal (1 a 25 de dezembro)</p>
+            <p className="font-semibold text-ink">Dias no Natal e Ano Novo (1º de dezembro a 15 de janeiro)</p>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
               {[1, 2, 3, 4, 5, 6, 0].map((d) => (
                 <label key={d} className="flex items-center gap-2">

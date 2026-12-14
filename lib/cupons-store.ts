@@ -4,6 +4,7 @@ import { CUPOM_PADRAO, normalizarCodigo, type Cupom, type CupomPublico } from ".
 import { diaBR } from "./estatisticas";
 import { redis, redisAtivo } from "./redis";
 import { CODIGO_NATAL, cupomNatal, naEpocaDeNatal } from "./natal";
+import { CODIGO_ANO_NOVO, cupomAnoNovo, naEpocaDeAnoNovo } from "./ano-novo";
 import { BLACK_FRIDAY_PADRAO, CODIGO_BLACK_FRIDAY, cupomBlackFriday, naBlackFriday, type ConfigBlackFriday } from "./black-friday";
 
 // Coupons live in Redis (hash `cupons`, by code) so the admin's changes work
@@ -135,6 +136,11 @@ export async function buscarCupom(codigo: string): Promise<{ cupom?: CupomPublic
   if (cod === CODIGO_NATAL) {
     if (naEpocaDeNatal(diaBR())) return { cupom: cupomNatal() };
     return { erro: "O cupom de Natal vale de 1º a 25 de dezembro." };
+  }
+  // New Year coupon (lib/ano-novo.ts): virtual, 26 December – 15 January only
+  if (cod === CODIGO_ANO_NOVO) {
+    if (naEpocaDeAnoNovo(diaBR())) return { cupom: cupomAnoNovo() };
+    return { erro: "O cupom de Ano Novo vale de 26 de dezembro a 15 de janeiro." };
   }
   if (cod === CODIGO_BLACK_FRIDAY) {
     const bf = await cupomBlackFridayDeHoje();
