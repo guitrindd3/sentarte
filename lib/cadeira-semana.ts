@@ -1,4 +1,5 @@
 import "server-only";
+import { mandarEmailAoCliente, estadoAvisos } from "./avisos";
 import { criarCampanha, emailDaCampanha } from "./campanhas";
 import type { SiteContent } from "./content-schema";
 import { getContent } from "./content-store";
@@ -283,8 +284,12 @@ export async function exemploSemanal(email: string) {
 
 let ultimaTentativa = 0;
 
-/** Called from the reminders' run: queues today's chair when it's a sending day. Cheap otherwise. */
-export async function talvezCadeiraDaSemana(): Promise<void> {
+/**
+ * Called from the reminders' run: queues today's chair when it's a sending day. Cheap otherwise.
+ * Every time it goes, the atelier's own Gmail gets a copy too (user 2026-12-14: "sempre que mandar
+ * mande para mim também"). `conteudo` only for scripts outside Next (getContent needs its cache).
+ */
+export async function talvezCadeiraDaSemana(conteudo?: SiteContent): Promise<void> {
   if (!redisAtivo() || Date.now() - ultimaTentativa < 10 * 60_000) return;
   ultimaTentativa = Date.now();
   const cfg = await lerConfigSemanal();
@@ -294,7 +299,7 @@ export async function talvezCadeiraDaSemana(): Promise<void> {
   const [ja] = (await redis([["GET", K.dia(hoje)]])) as (string | null)[];
   if (ja) return;
   if (!(await listarAssinantes()).length) return;
-  const content = await getContent();
+  const content = conteudo ?? (await getContent());
   const ordem = ordemDasCadeiras(produtosDaLoja(content));
   if (!ordem.length) return;
   const [vez] = await redis([["SET", K.dia(hoje), "enviando", "NX", "EX", 3 * 24 * 3600]]);
@@ -308,13 +313,19 @@ export async function talvezCadeiraDaSemana(): Promise<void> {
       await redis([["DEL", K.enviadas]]);
       p = ordem[0];
     }
-    const c = await criarCampanha(await campanhaDaCadeira(p, cfg, content, Number(total) || 0, hoje));
+    const dados = await campanhaDaCadeira(p, cfg, content, Number(total) || 0, hoje);
+    const c = await criarCampanha(dados);
     await redis([
       ["SADD", K.enviadas, p.slug],
       ["LPUSH", K.historico, JSON.stringify({ em: Date.now(), slug: p.slug, nome: p.base.nome, campanha: c.id })],
       ["LTRIM", K.historico, 0, 199],
       ["SET", K.dia(hoje), c.id, "EX", 3 * 24 * 3600],
     ]);
+    const { email: gmail } = await estadoAvisos().catch(() => ({ email: null as string | null }));
+    if (gmail) {
+      const m = emailDaCampanha(dados, { email: gmail, nome: "" });
+      await mandarEmailAoCliente(gmail, `[Cópia do que foi para a lista] ${m.assunto}`, m.texto, m.html).catch((err) => console.error("cópia cadeira da vez", err));
+    }
   } catch (err) {
     // let a later run try again today
     await redis([["DEL", K.dia(hoje)]]).catch(() => {});
