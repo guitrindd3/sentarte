@@ -197,6 +197,8 @@ export async function talvezRodarLembretes() {
     await rodarLembretes();
     // the weekly chair e-mail joins the campaign queue on its day (lib/cadeira-semana.ts)
     await import("./cadeira-semana").then((m) => m.talvezCadeiraDaSemana()).catch((err) => console.error("cadeira da semana", err));
+    // coupon about to expire, welcome series, Monday summary, one year with the chair (lib/automacoes.ts)
+    await import("./automacoes").then((m) => m.rodarAutomacoes()).catch((err) => console.error("automacoes", err));
     // e-mail campaigns waiting in line (lazy import: lib/campanhas.ts imports this file)
     await import("./campanhas").then((m) => m.processarCampanhas(40_000));
   } catch (err) {

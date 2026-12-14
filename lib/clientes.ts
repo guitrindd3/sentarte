@@ -173,6 +173,8 @@ export async function marcarPedido(ref: string, status: StatusPedido): Promise<P
         await import("./lembretes").then((m) => m.avisarEtapaAgora(ref)).catch((err) => console.error("avisarEtapa", err));
         // chair passports + collection numbers (lazy import: lib/passaporte.ts imports this file)
         await import("./passaporte").then((m) => m.gerarPassaportes(ref)).catch((err) => console.error("passaportes", err));
+        // a year later, care tips + a coupon for the next chair (only buyers on the e-mail list)
+        await import("./automacoes").then((m) => m.guardarAniversario(p)).catch((err) => console.error("aniversario", err));
       }
     }
     return p;
