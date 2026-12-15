@@ -5,6 +5,7 @@ import { diaBR } from "./estatisticas";
 import { redis, redisAtivo } from "./redis";
 import { CODIGO_NATAL, cupomNatal, naEpocaDeNatal } from "./natal";
 import { CODIGO_ANO_NOVO, cupomAnoNovo, naEpocaDeAnoNovo } from "./ano-novo";
+import { CODIGO_ANIVERSARIO, cupomAniversario, naEpocaDeAniversario } from "./aniversario-sentarte";
 import { BLACK_FRIDAY_PADRAO, CODIGO_BLACK_FRIDAY, cupomBlackFriday, naBlackFriday, type ConfigBlackFriday } from "./black-friday";
 
 // Coupons live in Redis (hash `cupons`, by code) so the admin's changes work
@@ -142,6 +143,11 @@ export async function buscarCupom(codigo: string): Promise<{ cupom?: CupomPublic
   if (cod === CODIGO_ANO_NOVO) {
     if (naEpocaDeAnoNovo(diaBR())) return { cupom: cupomAnoNovo() };
     return { erro: "O cupom de Ano Novo vale de 26 de dezembro a 15 de janeiro." };
+  }
+  // SentArte's birthday coupon (lib/aniversario-sentarte.ts): virtual, 15–31 October only
+  if (cod === CODIGO_ANIVERSARIO) {
+    if (naEpocaDeAniversario(diaBR())) return { cupom: cupomAniversario() };
+    return { erro: "O cupom de aniversário vale de 15 a 31 de outubro." };
   }
   if (cod === CODIGO_BLACK_FRIDAY) {
     const bf = await cupomBlackFridayDeHoje();

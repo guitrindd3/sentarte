@@ -1,4 +1,5 @@
 import "server-only";
+import { ANIVERSARIO_ATE, CODIGO_ANIVERSARIO, naEpocaDeAniversario, PERCENTUAL_ANIVERSARIO } from "./aniversario-sentarte";
 import { mandarEmailAoCliente, estadoAvisos } from "./avisos";
 import { criarCampanha, emailDaCampanha } from "./campanhas";
 import type { SiteContent } from "./content-schema";
@@ -146,6 +147,9 @@ async function ofertaDoDia(cfg: ConfigSemanal, epoca: Epoca, hoje: string): Prom
         percentualUmaCadeira: c.tipo === "percentual" && c.minCadeiras <= 1 ? c.valor : undefined,
       };
     }
+  }
+  if (naEpocaDeAniversario(hoje)) {
+    return { codigo: CODIGO_ANIVERSARIO, rotulo: `${PERCENTUAL_ANIVERSARIO}%`, condicao: "em qualquer cadeira", validade: `até ${ANIVERSARIO_ATE.split("-").reverse().join("/")}`, fim: `${hoje.slice(0, 4)}-${ANIVERSARIO_ATE}`, percentualUmaCadeira: PERCENTUAL_ANIVERSARIO };
   }
   if (epoca === "natal") {
     return { codigo: CODIGO_NATAL, rotulo: `${PERCENTUAL_NATAL}%`, condicao: "em qualquer cadeira", validade: `até ${dataBR(`${hoje.slice(0, 4)}-${NATAL_ATE}`)}`, fim: `${hoje.slice(0, 4)}-${NATAL_ATE}`, percentualUmaCadeira: PERCENTUAL_NATAL };

@@ -10,6 +10,7 @@ import { cuponsAutomaticos, listarCupons, salvarCupom } from "./cupons-store";
 import { diaDaBlackFriday } from "./black-friday";
 import { CODIGO_NATAL, PERCENTUAL_NATAL } from "./natal";
 import { CODIGO_ANO_NOVO, PERCENTUAL_ANO_NOVO } from "./ano-novo";
+import { anosDeSentarte, CODIGO_ANIVERSARIO, PERCENTUAL_ANIVERSARIO } from "./aniversario-sentarte";
 import { DATAS_DO_ANO } from "./faixas-calendario";
 import { textosDaPagina } from "./textos-paginas";
 import type { SiteContent } from "./content-schema";
@@ -816,6 +817,24 @@ const DATAS_VENDA: DataVenda[] = [
     },
   },
   {
+    id: "aniversario",
+    envio: (a) => ({ de: dUTC(a, 10, 15), ate: dUTC(a, 10, 17) }),
+    cupom: (a) => ({ codigo: CODIGO_ANIVERSARIO, pct: PERCENTUAL_ANIVERSARIO, ate: dUTC(a, 10, 31), linha: `${anosDeSentarte(a)} ${anosDeSentarte(a) === 1 ? "ano" : "anos"} de SentArte` }),
+    tema: {
+      cor: "#1f9d55",
+      texto: "#fff6d6",
+      emoji: "🎂",
+      titulo: "A SentArte faz aniversário!",
+      faixa: (a) => `${anosDeSentarte(a) === 1 ? "1 ano" : `${anosDeSentarte(a)} anos`} de site · ${PERCENTUAL_ANIVERSARIO}% até 31/10`,
+      assunto: `🎂 A SentArte está de aniversário, e o presente é seu: ${PERCENTUAL_ANIVERSARIO}% em qualquer cadeira`,
+      abertura: "Hoje o nosso site faz aniversário! Foi em 15 de outubro que o Ateliê SentArte abriu as portas na internet, e cada cadeira trançada desde então foi para alguém como você. Para comemorar, o presente vem para você.",
+      dica: "O cupom vale até 31 de outubro, em qualquer cadeira e tamanho, inclusive com o nome trançado. Obrigado por fazer parte dessa história!",
+      tipo: "normal",
+      grupos: ["boho", "desenhos", "times"],
+      botao: "Escolher o meu presente",
+    },
+  },
+  {
     id: "cyber",
     envio: (a) => ({ de: cyberDia(a), ate: cyberDia(a) }),
     cupom: (a) => ({ codigo: `CYBER${yy(a)}`, pct: 10, ate: cyberDia(a), linha: "Cyber Monday" }),
@@ -868,7 +887,7 @@ export const diasDasVendas = (ano: number, antecedencia: number) => DATAS_VENDA.
 
 /** Makes sure the shared code exists (never overwrites one the atelier made). */
 async function garantirCupomDaData(c: { codigo: string; pct: number; ate: Date; linha: string }, ano: number) {
-  if (c.codigo === CODIGO_NATAL) return;
+  if (c.codigo === CODIGO_NATAL || c.codigo === CODIGO_ANIVERSARIO) return;
   if ((await listarCupons()).some((x) => x.codigo === c.codigo)) return;
   await salvarCupom({ codigo: c.codigo, tipo: "percentual", valor: c.pct, minCadeiras: 1, automatico: false, ativo: true, validoAte: isoDe(c.ate), descricao: `${c.linha} ${ano} (e-mail automático)`, criadoEm: Date.now() });
 }
