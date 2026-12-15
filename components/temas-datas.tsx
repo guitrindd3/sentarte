@@ -10,7 +10,6 @@
 // Windows in lib/temas-datas.ts; pages are cached, so the date is checked in the
 // browser. `?tema=<id>` previews a look on any day (kept for the tab; `?tema=0` ends).
 
-import Image from "next/image";
 import Link from "next/link";
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
@@ -347,62 +346,14 @@ function Coracoes() {
   );
 }
 
-/** The 1-year seal: woven gold "1" with "Ateliê SentArte · feita à mão" around it. */
-function Selo({ anos, className = "" }: { anos: number; className?: string }) {
-  const ano0 = 2026 + anos - 1;
-  return (
-    <svg viewBox="0 0 120 120" aria-hidden className={className}>
-      <defs>
-        {trama("tema-selo", "#c9973f", "#8a5636")}
-        <path id="tema-arco" d="M60 60 m -46 0 a 46 46 0 1 1 92 0 a 46 46 0 1 1 -92 0" />
-      </defs>
-      <circle cx="60" cy="60" r="58" fill="#241c14" />
-      <circle cx="60" cy="60" r="54" fill="none" stroke="#c9973f" strokeWidth="1.2" strokeDasharray="3 2.4" />
-      <text fontFamily="var(--font-body), sans-serif" fontWeight="700" fontSize="8.4" letterSpacing="2.2" fill="#e8c77a">
-        <textPath href="#tema-arco">{`ATELIÊ SENTARTE · FEITA À MÃO · ${ano0}–${ano0 + 1} ·`}</textPath>
-      </text>
-      <text x="60" y="76" textAnchor="middle" fontFamily="var(--font-display), serif" fontWeight="700" fontSize="54" fill="url(#tema-selo)" stroke="#e8c77a" strokeWidth=".8">
-        {anos}
-      </text>
-      <text x="60" y="92" textAnchor="middle" fontFamily="var(--font-display), serif" fontStyle="italic" fontSize="13" fill="#e8c77a">
-        {anos === 1 ? "ano" : "anos"}
-      </text>
-    </svg>
-  );
-}
-
-function BandaAniversario({ anos }: { anos: number }) {
-  return (
-    <section className="grid bg-[#f4ead8] text-[#241c14] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" aria-label={`${anosTxt(anos)} de SentArte`}>
-      <div className="relative min-h-56 md:min-h-full">
-        <Image src="/photos/thread-spools.jpg" alt="Carretéis de linha do ateliê" fill className="object-cover" sizes="(min-width: 768px) 42vw, 100vw" />
-      </div>
-      <div className="grid content-center gap-4 px-6 py-8 md:px-12 md:py-12">
-        <div className="flex items-center gap-3 text-sm font-semibold text-[#8a5636]">
-          <Selo anos={anos} className="h-16 w-16 shrink-0" />
-          <span>15 de outubro · {anosTxt(anos)} de SentArte</span>
-        </div>
-        <h2 className="font-serif text-3xl font-medium tracking-tight md:text-5xl">{anos === 1 ? "Um ano trançando com você" : `${anos} anos trançando com você`}</h2>
-        <p className="max-w-[46ch] text-base leading-relaxed text-ink-soft">
-          Cada cadeira que saiu daqui foi feita à mão, ponto por ponto. Para comemorar o aniversário do ateliê no site, o presente é seu.
-        </p>
-        <button type="button" onClick={usarCupom} data-rastro="Aniversário: usar cupom" className="tema-couro justify-self-start text-left">
-          <b>{PERCENTUAL_ANIVERSARIO}%</b>
-          <span>em qualquer cadeira, até 31/10</span>
-          <code>{CODIGO_ANIVERSARIO}</code>
-        </button>
-      </div>
-    </section>
-  );
-}
-
 /** The band right under the carousel (homepage). */
 export function VitrineDoTema() {
   const t = useTema();
   if (!t) return null;
   switch (t.id) {
     case "aniversario":
-      return <BandaAniversario anos={t.anos} />;
+      // no band on the birthday (user 2026-12-15: "retira isso daqui" — the thread-spools band with the leather coupon)
+      return null;
     case "carnaval":
       return <Banda bg="#2a1140" fg="#f6e7ff" titulo="Cadeiras para o Carnaval" texto="Leve, dobra e vai no ombro até a praia." deco={<Lantejoulas />} botoes={<Botoes cor="#e6b84a" fundo="#2a1140" />} />;
     case "maes":

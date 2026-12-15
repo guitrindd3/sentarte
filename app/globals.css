@@ -405,13 +405,6 @@ html.anonovo-praia .natal-cabecalho { border-bottom-color: #0d1a30; }
 .tema-fita-criancas { background: #e07a1f; color: #fff; }
 .tema-fita-couro { background: linear-gradient(160deg, #9a6342, #6b4126); color: #f4e3c3; outline: 1px dashed rgba(244, 227, 195, 0.7); outline-offset: -3px; }
 
-.tema-couro { position: relative; display: grid; padding: 14px 26px 14px 44px; border-radius: 10px; color: #f4e3c3; background: linear-gradient(160deg, #9a6342, #7a4a2c 55%, #6b4126); box-shadow: 0 6px 16px rgba(36, 28, 20, 0.25); transition: transform 0.2s; }
-.tema-couro:hover { transform: translateY(-2px) rotate(-0.5deg); }
-.tema-couro::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(244, 227, 195, 0.75); border-radius: 7px; pointer-events: none; }
-.tema-couro::after { content: ""; position: absolute; left: 16px; top: 50%; width: 13px; height: 13px; margin-top: -6.5px; border-radius: 50%; background: #f4ead8; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
-.tema-couro b { font-family: var(--font-display), serif; font-size: 34px; line-height: 1; }
-.tema-couro span { font-size: 13px; margin-top: 4px; }
-.tema-couro code { margin-top: 6px; font: 700 15px ui-monospace, "Courier New", monospace; letter-spacing: 0.14em; color: #fff6e6; }
 
 .tema-anim { position: absolute; inset: 0; overflow: hidden; pointer-events: none;
   -webkit-mask-image: radial-gradient(ellipse 42% 22% at 50% 16%, rgba(0, 0, 0, 0.12), #000 100%); mask-image: radial-gradient(ellipse 42% 22% at 50% 16%, rgba(0, 0, 0, 0.12), #000 100%); }
@@ -423,4 +416,4 @@ html.anonovo-praia .natal-cabecalho { border-bottom-color: #0d1a30; }
 @keyframes tema-voar { 0% { left: -10%; opacity: 0; transform: translateY(0); } 10% { opacity: var(--o); } 50% { transform: translateY(-14px); } 90% { opacity: var(--o); } 100% { left: 106%; opacity: 0; transform: translateY(0); } }
 .tema-pisca { animation: tema-lantejoula 2.4s ease-in-out infinite; }
 @keyframes tema-lantejoula { 50% { opacity: 0.1; } }
-@media (prefers-reduced-motion: reduce) { .tema-anim { display: none; } .tema-pisca { animation: none; } .tema-couro { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tema-anim { display: none; } .tema-pisca { animation: none; } }
