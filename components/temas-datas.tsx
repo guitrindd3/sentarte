@@ -170,11 +170,16 @@ const M = {
   coracao: (c: string) => <svg viewBox="-12 -10 24 24"><path d="M0 -3 C -2.5 -8 -10.5 -6 -10 .5 C -9.5 6 -2.5 9 0 12.5 C 2.5 9 9.5 6 10 .5 C 10.5 -6 2.5 -8 0 -3 Z" fill={c} /></svg>,
   flor: (c: string) => <svg viewBox="-12 -12 24 24">{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cy="-6" rx="4" ry="6" fill={c} transform={`rotate(${a})`} />)}<circle r="3" fill="#e8c77a" /></svg>,
   balao: (c: string) => <svg viewBox="-12 -14 24 40"><ellipse rx="10" ry="12.5" fill={c} /><ellipse cx="-3.5" cy="-5" rx="2.4" ry="4" fill="#fff" opacity=".4" /><path d="M0 12.5 q -2 6 1 12" stroke="#fff" strokeWidth=".8" fill="none" opacity=".8" /></svg>,
+  lantejoula: (c: string) => <svg viewBox="-10 -10 20 20"><circle r="9" fill={c} stroke="#ffffff88" strokeWidth="1" /><circle cx="-3" cy="-3.2" r="2.6" fill="#fff" opacity=".55" /></svg>,
   gaivota: (c: string) => <svg viewBox="0 0 30 12"><path d="M1 8 Q 8 0 15 7 Q 22 0 29 8" stroke={c} strokeWidth="2" fill="none" strokeLinecap="round" /></svg>,
 };
 
 const ANIM: Record<TemaId, Anim[]> = {
-  carnaval: [{ tipo: "piscar", motivo: M.brilho, cores: ["#e6b84a", "#fff3c4"], n: 12, tam: [1.1, 2], dur: [2.5, 4.5], op: 0.9, faixaY: [38, 88] }],
+  // falling sequin "confetti balls" over the opening photos (user 2026-12-15: "quero a animação das bolinhas confetes caindo naquela primeira tela")
+  carnaval: [
+    { tipo: "cair", motivo: M.lantejoula, cores: ["#e6b84a", "#d6337f", "#1fa6a0", "#f08a24", "#fff3c4", "#8e4bd6"], n: 36, tam: [0.55, 1.05], dur: [8, 13], op: 0.95 },
+    { tipo: "piscar", motivo: M.brilho, cores: ["#e6b84a", "#fff3c4"], n: 6, tam: [1.1, 2], dur: [2.5, 4.5], op: 0.9, faixaY: [38, 88] },
+  ],
   maes: [{ tipo: "cair", motivo: M.flor, cores: ["#ffffff", "#f7b6c8"], n: 9, tam: [1.3, 1.9], dur: [12, 18], op: 0.75 }],
   namorados: [{ tipo: "subir", motivo: M.coracao, cores: ["#ff8a8a", "#ffd6d6", "#d9404b"], n: 10, tam: [1, 1.7], dur: [10, 15], op: 0.7 }],
   pais: [{ tipo: "voar", motivo: M.gaivota, cores: ["#ffffff", "#f3f7fb"], n: 4, tam: [2.4, 3.6], dur: [16, 24], op: 0.7, faixaY: [30, 50] }],
