@@ -1050,3 +1050,9 @@ In `lib/automacoes.ts`, run by `rodarAutomacoes()` like the others:
 
 ## Cadeira da vez: Mon/Wed/Fri all year (2026-12-15)
 User: "depois do natal mantenha os mesmo dia sim e dia não". `ConfigSemanal.dias` (default [1,3,5]) is the rest-of-year schedule; `diasNatal` still rules 1 Dec – 15 Jan. The stored config had only `dia: 4`, so the default `dias` takes over (`dia` is now just a fallback). Admin /admin/campanhas: the single-day select became "Dias no resto do ano" checkboxes.
+
+## Datas de venda + time campeão (2026-12-15)
+User: "quero esses emails altomaticos com temas comemorativos .. sobre o 10 ... faça". In `lib/automacoes.ts`:
+- **6b. `DATAS_VENDA`** (separate from the gift dates in lib/faixas-calendario.ts, so the site strips don't change): Semana do Consumidor (sent 15–17/03, shared code `CONSUMIDORaa` 10% until 21/03), Férias de julho (like gift dates: 10 days before "peça até" = 10/07 − antecedência), Cyber Monday (Black Friday + 3, only that day, `CYBERaa` 10% that day), O verão começou (21–23/12, shows NATALNASENTARTE10 / then ANONOVO10). Codes are created in the admin coupon list by `garantirCupomDaData` (never overwrites an existing one). Once a year each (`auto:venda:<id>:<ano>`), whole list, copy to the Gmail. 2027: 15/03, 09/06, 29/11, 21/12.
+- **Cadeira da vez skips date days**: `emailDeDataHoje()` — if a gift-date or sale-date e-mail still goes today, `talvezCadeiraDaSemana` doesn't send (no two e-mails the same day).
+- **6c. Time campeão**: /admin/campanhas card "Time campeão" (team chairs = `grupo === "times"`, championship text) → `timeCampeaoAction` → `campanhaTimeCampeao` (big photo, 3 size prices). Test to own Gmail or the whole list; guard `campeao:<slug>` 3 days.

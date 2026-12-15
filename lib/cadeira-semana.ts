@@ -383,6 +383,8 @@ export async function talvezCadeiraDaSemana(conteudo?: SiteContent): Promise<voi
   if (ja) return;
   if (!(await listarAssinantes()).length) return;
   const content = conteudo ?? (await getContent());
+  // a date e-mail (Mães, Consumidor…) goes today: skip, so nobody gets two (user 2026-12-15)
+  if (await import("./automacoes").then((m) => m.emailDeDataHoje(content)).catch(() => false)) return;
   const ordem = ordemDasCadeiras(produtosDaLoja(content));
   if (!ordem.length) return;
   const [vez] = await redis([["SET", K.dia(hoje), "enviando", "NX", "EX", 3 * 24 * 3600]]);

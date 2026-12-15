@@ -1342,6 +1342,46 @@ export async function mandarCampanhaAction(_p: Resultado, formData: FormData) {
   });
 }
 
+// "Time campeão" (2026-12-15): one click sends that team's chair to the list.
+export async function timeCampeaoAction(_p: Resultado, formData: FormData) {
+  return executar(async () => {
+    const slug = String(formData.get("time") ?? "");
+    const campeonato = String(formData.get("campeonato") ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
+    const { produtosDaLoja } = await import("@/lib/produtos");
+    const p = produtosDaLoja(await getContent()).find((x) => x.slug === slug && x.grupo === "times");
+    if (!p) throw new Aviso("Escolha o time.");
+    const { email: gmail } = await estadoAvisos();
+    if (!gmail) throw new Aviso("Ligue o aviso por e-mail (Gmail) em Avisos e envio primeiro: os e-mails saem dele.");
+    const { campanhaTimeCampeao } = await import("@/lib/automacoes");
+    const dados = campanhaTimeCampeao(p, campeonato);
+    if (formData.get("para") !== "todos") {
+      const { SITE_URL } = await import("@/lib/nav");
+      const html = dados.html.replace(/\{nome\}/g, "Maria").replace(/\{sair\}/g, SITE_URL).replace(/\{ficha\}/g, "");
+      try {
+        await mandarEmailAoCliente(gmail, `[Teste] ${dados.assunto}`, dados.textoPronto.replace(/\{nome\}/g, "Maria"), html);
+      } catch (err) {
+        console.error("teste campeao", err);
+        throw new Aviso("Não deu para mandar pelo Gmail. Confira a senha de app.");
+      }
+      return `Teste enviado para ${gmail}.`;
+    }
+    const { redis } = await import("@/lib/redis");
+    const [vez] = await redis([["SET", `campeao:${p.slug}`, 1, "NX", "EX", 3 * 86400]]);
+    if (vez !== "OK") throw new Aviso(`O e-mail do ${p.base.nome} campeão já saiu nos últimos 3 dias.`);
+    let c;
+    try {
+      c = await criarCampanha(dados);
+    } catch (err) {
+      await redis([["DEL", `campeao:${p.slug}`]]);
+      if (err instanceof Error && err.message === "lista vazia") throw new Aviso("Ainda não tem ninguém na lista.");
+      throw err;
+    }
+    after(() => processarCampanhas().then(() => undefined));
+    revalidatePath("/admin/campanhas");
+    return `${p.base.nome} campeão: enviando para ${c.total} ${c.total === 1 ? "pessoa" : "pessoas"}.`;
+  });
+}
+
 export async function removerAssinanteAction(email: string) {
   return executar(async () => {
     await removerEmail(email);

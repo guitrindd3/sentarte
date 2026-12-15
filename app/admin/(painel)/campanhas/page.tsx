@@ -3,10 +3,12 @@ import { enviadosHoje, LIMITE_DIA, listarCampanhas, type Campanha } from "@/lib/
 import { listarAssinantes, numerosBoasVindas, situacaoJanela, type Assinante } from "@/lib/lista-email";
 import { rotuloDesconto } from "@/lib/cupom";
 import { redisAtivo } from "@/lib/redis";
+import { getContent } from "@/lib/content-store";
+import { produtosDaLoja } from "@/lib/produtos";
 import { hojeBR, naBlackFriday } from "@/lib/black-friday";
 import { configBlackFriday, listarCupons, motivoInvalido } from "@/lib/cupons-store";
 import { DIAS_SEMANA, diasDeEnvio, estadoSemanal, lerConfigSemanal, nomesDosDias } from "@/lib/cadeira-semana";
-import { mandarCampanhaAction, removerAssinanteAction, salvarBoasVindasAction, salvarSemanalAction, testeSemanalAction } from "../../actions";
+import { mandarCampanhaAction, timeCampeaoAction, removerAssinanteAction, salvarBoasVindasAction, salvarSemanalAction, testeSemanalAction } from "../../actions";
 import { AdminForm, BotaoExcluir, Card, Field, SaveButton } from "../../_ui";
 import { inputClass } from "../../_classes";
 
@@ -57,6 +59,7 @@ export default async function Campanhas() {
     estadoSemanal(),
     lerConfigSemanal(),
   ]);
+  const times = produtosDaLoja(await getContent()).filter((p) => p.grupo === "times").sort((a, b) => a.base.nome.localeCompare(b.base.nome, "pt-BR"));
   const cfg = situacao.cfg;
   // the atelier's own coupons the window can give (vales-presente are payments, not offers)
   const cupons = todosCupons.filter((c) => !c.vale);
@@ -240,6 +243,42 @@ export default async function Campanhas() {
             Últimas: {semanal.historico.slice(0, 5).map((h) => `${h.nome} (${quando(h.em).split(" ")[0].replace(",", "")})`).join("; ")}.
           </p>
         ) : null}
+      </Card>
+
+      <Card titulo="Time campeão" descricao="Quando um time ganhar um título, escolha o time e mande: vai para a lista um e-mail de comemoração com a cadeira dele, os 3 tamanhos e o botão para comprar.">
+        <AdminForm action={timeCampeaoAction} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Time">
+              <select id="campeao-time" name="time" required defaultValue="" className={inputClass}>
+                <option value="" disabled>Escolha o time</option>
+                {times.map((p) => (
+                  <option key={p.slug} value={p.slug}>
+                    {p.base.nome}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Campeonato" dica="Ex.: do Brasileirão 2027, da Libertadores, da Copa do Brasil.">
+              <input id="campeao-campeonato" name="campeonato" maxLength={60} placeholder="do Brasileirão 2027" className={inputClass} />
+            </Field>
+          </div>
+          <fieldset className="space-y-2 rounded-xl bg-canvas px-4 py-3 text-sm">
+            <legend className="sr-only">Para quem</legend>
+            <label className="flex items-start gap-3">
+              <input type="radio" name="para" value="teste" defaultChecked className="mt-0.5 h-4 w-4 accent-[var(--wood)]" />
+              <span>
+                <strong className="font-semibold text-ink">Só um teste para o meu e-mail</strong>
+              </span>
+            </label>
+            <label className="flex items-start gap-3">
+              <input type="radio" name="para" value="todos" disabled={n === 0} className="mt-0.5 h-4 w-4 accent-[var(--wood)]" />
+              <span>
+                <strong className="font-semibold text-ink">Mandar para as {n} {n === 1 ? "pessoa" : "pessoas"} da lista</strong>
+              </span>
+            </label>
+          </fieldset>
+          <SaveButton>Mandar</SaveButton>
+        </AdminForm>
       </Card>
 
       <Card titulo="Mandar um e-mail para a lista" descricao={`${n} ${n === 1 ? "pessoa está" : "pessoas estão"} na lista. Cada uma recebe o e-mail separado, com o nome dela e um link para sair da lista.`}>

@@ -6,7 +6,10 @@ import { ordemDasCadeiras } from "./cadeira-semana";
 import { carrinhosParados, esquecerCarrinho, fichaDaLista, lerCarrinho, visitasParadas } from "./carrinho-esquecido";
 import { criarCampanha } from "./campanhas";
 import { lerPedido, pedidosRecentes, type PedidoCliente } from "./clientes";
-import { cuponsAutomaticos } from "./cupons-store";
+import { cuponsAutomaticos, listarCupons, salvarCupom } from "./cupons-store";
+import { diaDaBlackFriday } from "./black-friday";
+import { CODIGO_NATAL, PERCENTUAL_NATAL } from "./natal";
+import { CODIGO_ANO_NOVO, PERCENTUAL_ANO_NOVO } from "./ano-novo";
 import { DATAS_DO_ANO } from "./faixas-calendario";
 import { textosDaPagina } from "./textos-paginas";
 import type { SiteContent } from "./content-schema";
@@ -755,6 +758,217 @@ async function datasComemorativas(correio: CorreioAberto, lista: Assinante[], co
   }
 }
 
+// --- 6b. datas de venda (2026-12-15: "quero esses emails altomaticos com temas comemorativos") ---
+// Sale dates, not gift dates: Dia do Consumidor (a week with a CONSUMIDORaa code),
+// férias de julho (like the gift dates: 10 days before its "peça até"), Cyber Monday
+// (the Monday after Black Friday, a CYBERaa code for that day) and the first day of
+// summer (21/12, with the Natal/Ano Novo coupons). Each once a year, to the whole list.
+
+type DataVenda = {
+  id: string;
+  /** First day it may go, and the last (if the site didn't run on the first). */
+  envio: (ano: number, antecedencia: number) => { de: Date; ate: Date };
+  tema: Tema & { faixa: (ano: number, antecedencia: number) => string; botao: string };
+  cupom?: (ano: number) => { codigo: string; pct: number; ate: Date; linha: string };
+};
+
+const dUTC = (a: number, m: number, d: number) => new Date(Date.UTC(a, m - 1, d));
+const maisDias = (d: Date, n: number) => new Date(d.getTime() + n * DIA);
+const yy = (ano: number) => String(ano).slice(2);
+const feriasDia = (ano: number) => dUTC(ano, 7, 10);
+const feriasPrazo = (ano: number, ant: number) => maisDias(feriasDia(ano), -ant);
+const cyberDia = (ano: number) => maisDias(diaDaBlackFriday(ano), 3);
+
+const DATAS_VENDA: DataVenda[] = [
+  {
+    id: "consumidor",
+    envio: (a) => ({ de: dUTC(a, 3, 15), ate: dUTC(a, 3, 17) }),
+    cupom: (a) => ({ codigo: `CONSUMIDOR${yy(a)}`, pct: 10, ate: dUTC(a, 3, 21), linha: "Semana do Consumidor" }),
+    tema: {
+      cor: "#0f5268",
+      texto: "#dff3f8",
+      emoji: "🛍️",
+      titulo: "Semana do Consumidor",
+      faixa: (a) => `15 a 21/03 · cupom CONSUMIDOR${yy(a)}`,
+      assunto: "🛍️ Semana do Consumidor: 10% em qualquer cadeira, só até domingo",
+      abertura: "É a Semana do Consumidor, e no ateliê ela vem com desconto em todas as cadeiras trançadas à mão. Boa hora para garantir a sua antes do próximo feriadão.",
+      dica: "O cupom vale para qualquer cadeira e tamanho, inclusive com o nome trançado.",
+      tipo: "normal",
+      grupos: ["desenhos", "times", "boho"],
+      botao: "Escolher a minha cadeira",
+    },
+  },
+  {
+    id: "ferias",
+    envio: (a, ant) => ({ de: maisDias(feriasPrazo(a, ant), -10), ate: maisDias(feriasPrazo(a, ant), -3) }),
+    tema: {
+      cor: "#e8902a",
+      texto: "#fff4e0",
+      emoji: "🏖️",
+      titulo: "Férias de julho",
+      faixa: (a, ant) => `peça até <strong>${ddmm(feriasPrazo(a, ant))}</strong> para chegar antes da viagem`,
+      assunto: "🏖️ Vai para a praia nas férias de julho? Leve a sua cadeira",
+      abertura: "Julho é mês de praia no Nordeste e de casa cheia no litoral. Uma cadeira leve, que dobra e vai no porta-malas, feita à mão com a sua cara.",
+      dica: "Peça até a data acima para ela chegar antes das férias. Leve também uma infantil para as crianças.",
+      tipo: "normal",
+      grupos: ["boho", "outros", "times"],
+      botao: "Escolher para a viagem",
+    },
+  },
+  {
+    id: "cyber",
+    envio: (a) => ({ de: cyberDia(a), ate: cyberDia(a) }),
+    cupom: (a) => ({ codigo: `CYBER${yy(a)}`, pct: 10, ate: cyberDia(a), linha: "Cyber Monday" }),
+    tema: {
+      cor: "#161a3a",
+      texto: "#7ff0e6",
+      emoji: "⚡",
+      titulo: "Cyber Monday",
+      faixa: (a) => `só hoje, ${ddmm(cyberDia(a))} · cupom CYBER${yy(a)}`,
+      assunto: "⚡ Cyber Monday: perdeu a Black Friday? 10% só hoje",
+      abertura: "A Black Friday acabou, mas quem ficou de fora ainda tem uma chance: hoje, segunda-feira, tem cupom em qualquer cadeira do ateliê.",
+      dica: "Vale só até meia-noite. Dá tempo de chegar para o Natal.",
+      tipo: "normal",
+      grupos: ["times", "boho", "outros"],
+      botao: "Aproveitar hoje",
+    },
+  },
+  {
+    id: "verao",
+    envio: (a) => ({ de: dUTC(a, 12, 21), ate: dUTC(a, 12, 23) }),
+    cupom: (a) => ({ codigo: CODIGO_NATAL, pct: PERCENTUAL_NATAL, ate: dUTC(a, 12, 25), linha: "Até o Natal" }),
+    tema: {
+      cor: "#f2b705",
+      texto: "#2a1d05",
+      emoji: "☀️",
+      titulo: "O verão começou",
+      faixa: () => "a temporada de praia está aberta",
+      assunto: "☀️ O verão começou! Sua cadeira para janeiro inteiro de praia",
+      abertura: "Hoje começa o verão, e janeiro está logo ali. Que tal uma cadeira trançada à mão para aproveitar a temporada inteira?",
+      dica: `Depois do Natal entra o cupom ${CODIGO_ANO_NOVO} (${PERCENTUAL_ANO_NOVO}%), até 15/01. Para presente de Natal que precisa chegar já, o vale-presente vai na hora por e-mail.`,
+      tipo: "normal",
+      grupos: ["boho", "outros", "desenhos"],
+      botao: "Escolher a minha cadeira",
+    },
+  },
+];
+
+/** The sale-date e-mail due today, if any. */
+export function vendaDaVez(hoje: string, antecedencia: number) {
+  const ano = Number(hoje.slice(0, 4));
+  for (const v of DATAS_VENDA) {
+    const { de, ate } = v.envio(ano, antecedencia);
+    if (hoje >= isoDe(de) && hoje <= isoDe(ate)) return { v, ano };
+  }
+  return null;
+}
+
+/** Every sale-date first send day of a year (for the calendar / checks). */
+export const diasDasVendas = (ano: number, antecedencia: number) => DATAS_VENDA.map((v) => ({ id: v.id, ...v.envio(ano, antecedencia) }));
+
+/** Makes sure the shared code exists (never overwrites one the atelier made). */
+async function garantirCupomDaData(c: { codigo: string; pct: number; ate: Date; linha: string }, ano: number) {
+  if (c.codigo === CODIGO_NATAL) return;
+  if ((await listarCupons()).some((x) => x.codigo === c.codigo)) return;
+  await salvarCupom({ codigo: c.codigo, tipo: "percentual", valor: c.pct, minCadeiras: 1, automatico: false, ativo: true, validoAte: isoDe(c.ate), descricao: `${c.linha} ${ano} (e-mail automático)`, criadoEm: Date.now() });
+}
+
+export async function campanhaDeVenda(id: string, ano: number, antecedencia: number, content: SiteContent) {
+  const v = DATAS_VENDA.find((x) => x.id === id)!;
+  const tema = v.tema;
+  const ordem = ordemDasCadeiras(produtosDaLoja(content));
+  const escolhidas = [...(tema.grupos ?? []).flatMap((g) => ordem.filter((p) => p.grupo === g)), ...ordem].filter((p, i, arr) => arr.findIndex((x) => x.slug === p.slug) === i).slice(0, 3);
+  const cupom = v.cupom?.(ano);
+  const auto = cupom ? undefined : (await cuponsAutomaticos().catch(() => [])).filter((c) => !c.vale).sort((a, b) => a.minCadeiras - b.minCadeiras)[0];
+  const ficha = "?l={ficha}";
+  const linkCadeiras = `${SITE_URL}/categoria/cadeiras${ficha}`;
+  const corpo =
+    `<tr><td style="background:${tema.cor};padding:26px 28px;text-align:center;color:${tema.texto}"><div style="font-size:40px;line-height:1">${tema.emoji}</div><div style="font-family:Georgia,'Times New Roman',serif;font-size:30px;margin-top:8px">${tema.titulo}</div><div style="font-size:14px;margin-top:6px">${tema.faixa(ano, antecedencia)}</div></td></tr>` +
+    corpoTexto(
+      paragrafo(`Oi, {nome}! ${esc(tema.abertura)}`) +
+        (cupom ? caixaCupom(cupom.codigo, `${cupom.pct}% de desconto`, `. Vale até ${ddmm(cupom.ate)}.`) : "") +
+        grade(escolhidas, tema.tipo, ficha) +
+        paragrafo(esc(tema.dica), "font-size:14px;color:#5c584f;margin-top:14px") +
+        (auto ? paragrafo(`<strong>${auto.tipo === "percentual" ? `${auto.valor.toLocaleString("pt-BR")}%` : brl(auto.valor)} de desconto</strong> ${auto.minCadeiras > 1 ? `levando ${auto.minCadeiras} cadeiras ou mais` : "em qualquer cadeira"}, que já entra sozinho no carrinho. E no Pix ainda tem 2% a menos.`, "text-align:center") : "") +
+        botao(tema.botao, linkCadeiras)
+    );
+  const html = envelope({ assunto: tema.assunto, previa: `${tema.titulo}: ${tema.faixa(ano, antecedencia).replace(/<[^>]+>/g, "")}`, corpo, sair: "{sair}" });
+  const texto = [
+    `Oi, {nome}! ${tema.abertura}`,
+    cupom ? `Cupom ${cupom.codigo}: ${cupom.pct}% de desconto, até ${ddmm(cupom.ate)}.` : "",
+    "",
+    ...escolhidas.map((p) => `- ${p.base.nome}: ${SITE_URL}/cadeira/${p.slug}`),
+    "",
+    `${tema.botao}: ${SITE_URL}/categoria/cadeiras`,
+    "",
+    "Não quer mais receber estes e-mails? {sair}",
+  ].join("\n");
+  return { dados: { assunto: tema.assunto, texto: `${tema.titulo} (automático)`, textoPronto: texto, html, botaoLink: "/categoria/cadeiras" }, cupom };
+}
+
+async function datasDeVenda(correio: CorreioAberto, lista: Assinante[], content: SiteContent) {
+  if (!lista.length) return 0;
+  const antecedencia = Math.min(60, Math.max(1, Number(textosDaPagina(content.paginas, "natal").linha("antecedencia")) || 21));
+  const vez = vendaDaVez(diaBR(), antecedencia);
+  if (!vez) return 0;
+  const chave = `venda:${vez.v.id}:${vez.ano}`;
+  if (!(await primeiraVez(chave, 120))) return 0;
+  try {
+    const { dados, cupom } = await campanhaDeVenda(vez.v.id, vez.ano, antecedencia, content);
+    if (cupom) await garantirCupomDaData(cupom, vez.ano);
+    await criarCampanha(dados);
+    const html = dados.html.replace(/,?\s*\{nome\}/g, "").replace(/\{sair\}/g, SITE_URL).replace(/\{ficha\}/g, "");
+    await correio.enviar(correio.email, `[Cópia do que foi para a lista] ${dados.assunto}`, dados.textoPronto.replace(/,?\s*\{nome\}/g, ""), html).catch(() => {});
+    return 1;
+  } catch (err) {
+    await desfazer(chave);
+    console.error("data de venda", err);
+    return 0;
+  }
+}
+
+/**
+ * True when a date e-mail (gift date or sale date) still goes to the list today: the
+ * Cadeira da vez skips that day so nobody gets two e-mails from the atelier at once.
+ */
+export async function emailDeDataHoje(content: SiteContent) {
+  const hoje = diaBR();
+  const antecedencia = Math.min(60, Math.max(1, Number(textosDaPagina(content.paginas, "natal").linha("antecedencia")) || 21));
+  const chaves: string[] = [];
+  const d = dataDaVez(hoje, antecedencia);
+  if (d) chaves.push(K.feito(`data:${d.d.id}:${d.ano}`));
+  const v = vendaDaVez(hoje, antecedencia);
+  if (v) chaves.push(K.feito(`venda:${v.v.id}:${v.ano}`));
+  if (!chaves.length) return false;
+  const feitos = (await redis(chaves.map((k) => ["EXISTS", k]))) as number[];
+  return feitos.some((f) => !Number(f));
+}
+
+// --- 6c. time campeão (admin button) -------------------------------------------------
+
+export function campanhaTimeCampeao(p: Produto, campeonato: string) {
+  const time = p.base.nome;
+  const desenho = grupoDoModelo(p.base) === "desenhos";
+  const link = `${SITE_URL}/cadeira/${p.slug}?l={ficha}`;
+  const foto = MINIATURAS_EMAIL.has(p.slug) ? `${SITE_URL}/email/${p.slug}.jpg` : p.base.imagemUrl ? abs(p.base.imagemUrl) : "";
+  const tamanhos = (["infantil", "normal", "reclinavel"] as TipoCadeira[])
+    .map((t) => `<td width="33%" align="center" style="padding:10px 4px;border:1px solid #e6dcc8;border-radius:10px;font-size:13px"><strong>${TIPOS_CADEIRA[t].curto}</strong><br>${brl(precoDoModelo(p.base, desenho, t))}</td>`)
+    .join('<td width="6"></td>');
+  const assunto = `🏆 ${time} campeão${campeonato ? ` ${campeonato}` : ""}! Comemore na praia`;
+  const corpo =
+    `<tr><td style="background:#241c14;padding:26px 28px;text-align:center;color:#f4d77a"><div style="font-size:40px;line-height:1">🏆</div><div style="font-family:Georgia,'Times New Roman',serif;font-size:32px;margin-top:8px">É campeão!</div><div style="font-size:15px;margin-top:6px;color:#f4ead8">${esc(time)}${campeonato ? `, ${esc(campeonato)}` : ""}</div></td></tr>` +
+    corpoTexto(
+      paragrafo(`Oi, {nome}! Que festa! Para comemorar o título do ${esc(time)} o verão inteiro, a cadeira do time trançada à mão, com o escudo e as cores, e se quiser com o seu nome no encosto.`) +
+        (foto ? `<a href="${link}"><img src="${esc(foto)}" alt="Cadeira ${esc(time)}" width="420" style="display:block;margin:6px auto 14px;width:100%;max-width:420px;height:auto;border-radius:12px;border:0"></a>` : "") +
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>${tamanhos}</tr></table>` +
+        paragrafo("Tem também a infantil, para a torcida mirim, e a reclinável de 8 posições para ver o jogo deitado.", "font-size:14px;color:#5c584f") +
+        botao(`Quero a do ${time}`, link)
+    );
+  const html = envelope({ assunto, previa: `A cadeira do ${time}, trançada à mão, para comemorar o título.`, corpo, sair: "{sair}" });
+  const texto = [`Oi, {nome}! ${time} campeão${campeonato ? ` ${campeonato}` : ""}!`, `Comemore com a cadeira do time, trançada à mão: ${SITE_URL}/cadeira/${p.slug}`, "", "Não quer mais receber estes e-mails? {sair}"].join("\n");
+  return { assunto, texto: `${time} campeão (botão do painel)`, textoPronto: texto, html, botaoLink: `/cadeira/${p.slug}` };
+}
+
 // --- 7. pedido de foto --------------------------------------------------------------
 
 const FOTO_PCT = 10;
@@ -1287,6 +1501,7 @@ export async function rodarAutomacoes() {
     await aniversarios(correio, lista).catch((err) => console.error("automacao 4", err));
     await carrinhosEsquecidos(correio, lista, pedidos).catch((err) => console.error("automacao 5", err));
     await datasComemorativas(correio, lista, content).catch((err) => console.error("automacao 6", err));
+    await datasDeVenda(correio, lista, content).catch((err) => console.error("automacao 6b", err));
     await pedidosDeFoto(correio, pedidos).catch((err) => console.error("automacao 7", err));
     await aindaPensando(correio, lista, content, pedidos).catch((err) => console.error("automacao 8", err));
     await vigiarSite().catch((err) => console.error("automacao 9", err));
