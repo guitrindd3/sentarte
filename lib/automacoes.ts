@@ -17,6 +17,9 @@ import { MINIATURAS_EMAIL } from "./fotos-email";
 import { grupoDoModelo } from "./grupos";
 import { lerCupomDeBoasVindas, linkSair, listarAssinantes, type Assinante } from "./lista-email";
 import { saldoMelhorEnvio } from "./melhor-envio";
+import { listarColecoes, numerosDasColecoes, situacaoDe, type Colecao } from "./colecoes";
+import { diaUtil, hojeBR } from "./prazo-entrega";
+import { linkRastreio } from "./rastreio";
 import { SITE_URL } from "./nav";
 import { PARCELAS_MAX, PIX_DESCONTO, PRAZO_PRODUCAO_DIAS_UTEIS, precoDoModelo, TIPOS_CADEIRA, type TipoCadeira } from "./offer";
 import { produtosDaLoja, type Produto } from "./produtos";
@@ -39,6 +42,14 @@ import { redis, redisAtivo } from "./redis";
 // 10. convite para o Google — whoever reviews from their order page gets a thank-you
 //    e-mail inviting them to post the same review on Google (every star count:
 //    Google forbids asking only happy customers).
+// On 2026-12-15 ("manda oque vc me sugerriu"):
+// 11. pedido parado no correio — posted 10+ business days ago and not delivered → push +
+//     e-mail to the atelier, and (with Melhor Envio tracking) a "estamos de olho" note to
+//     the customer; also a paid label not posted in 2 business days, and "não entregue";
+// 12. saldo baixo no Melhor Envio — paid chairs waiting for a label cost more than the
+//     wallet holds → push + e-mail (once a day);
+// 13. cliente da casa — when a numbered collection goes on waiting list / opens, list
+//     members with 2+ paid orders hear first, with a one-use 10% FIEL… coupon.
 // Then ("carrinho esquecido e interessante... datas comemorativas sozinhas...
 // e o 5 faça"):
 // 5. carrinho esquecido — a list member's cart left 20–72 h (lib/carrinho-esquecido.ts);
@@ -446,8 +457,8 @@ export async function guardarAniversario(p: PedidoCliente) {
 
 const LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-/** A one-use % code kept with the welcome codes (lib/cupons-store.ts reads OLA…, VOLTA… and FOTO… there). */
-async function novoCupomUnico(prefixo: "VOLTA" | "FOTO", pct: number, dias: number, descricao: string): Promise<Cupom> {
+/** A one-use % code kept with the welcome codes (lib/cupons-store.ts reads OLA…, VOLTA…, FOTO… and FIEL… there). */
+async function novoCupomUnico(prefixo: "VOLTA" | "FOTO" | "FIEL", pct: number, dias: number, descricao: string): Promise<Cupom> {
   for (let t = 0; t < 5; t++) {
     const codigo = `${prefixo}${Array.from({ length: 5 }, () => LETRAS[randomInt(LETRAS.length)]).join("")}`;
     const c: Cupom = {
@@ -1048,6 +1059,212 @@ export async function convidarParaGoogle(ref: string, texto: string, estrelas: n
   }
 }
 
+// --- 11. pedido parado no correio ----------------------------------------------------
+
+/** Business days a posted chair may travel before the atelier is warned (PAC to the far North takes ~10). */
+const VIAGEM_DIAS_UTEIS = 10;
+/** Business days a paid label may wait to be posted. */
+const POSTAR_DIAS_UTEIS = 2;
+
+/** Business days from the day of `t` (Brasília) to today, not counting that day. */
+function diasUteisDesde(t: number, hoje = hojeBR()) {
+  let d = hojeBR(new Date(t));
+  let n = 0;
+  while (d < hoje) {
+    d += DIA;
+    if (diaUtil(d)) n++;
+  }
+  return n;
+}
+
+export function emailEntregaDeOlho(p: Pick<PedidoCliente, "ref" | "nome" | "rastreio">): Email {
+  const nome = primeiroNome(p.nome);
+  const assunto = `${nome ? `${nome}, estamos` : "Estamos"} de olho na entrega da sua cadeira`;
+  const codigo = p.rastreio?.split(",")[0]?.trim();
+  const link = `${SITE_URL}/acompanhar/${p.ref}`;
+  const corpo = corpoTexto(
+    `<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.2">A sua cadeira ainda está a caminho</h1>` +
+      paragrafo(`Oi${nome ? `, ${esc(nome)}` : ""}! A sua cadeira saiu do ateliê há alguns dias e a transportadora ainda não marcou a entrega. Às vezes ela demora um pouco mais, principalmente em época de festas.`) +
+      paragrafo("<strong>Pode deixar com a gente: já estamos acompanhando com a transportadora</strong> e, se precisar, resolvemos por você. Não precisa fazer nada.") +
+      (codigo ? paragrafo(`Código de rastreio: <strong>${esc(codigo)}</strong> (<a href="${esc(linkRastreio(codigo))}" style="color:#177a42">ver onde está</a>)`, "font-size:14px") : "") +
+      botao("Acompanhar o meu pedido", link) +
+      paragrafo("Qualquer dúvida, é só responder este e-mail.", "font-size:14px;color:#5c584f;text-align:center;margin-top:12px")
+  );
+  const html = envelope({ assunto, previa: "Ela ainda não chegou, e nós já estamos acompanhando com a transportadora.", corpo, rodape: "Feita à mão no Ateliê SentArte. Este é um aviso sobre o seu pedido." });
+  const texto = [
+    `Oi${nome ? `, ${nome}` : ""}! A sua cadeira ainda está a caminho e a transportadora ainda não marcou a entrega.`,
+    "Nós já estamos acompanhando com a transportadora e, se precisar, resolvemos por você.",
+    codigo ? `Rastreio: ${codigo} — ${linkRastreio(codigo)}` : "",
+    "",
+    `Acompanhar o pedido: ${link}`,
+  ].join("\n");
+  return { assunto, texto, html };
+}
+
+async function entregasParadas(correio: CorreioAberto, pedidos: PedidoCliente[]) {
+  const hoje = hojeBR();
+  for (const p of pedidos) {
+    if (p.status !== "pago") continue;
+    const etapa = p.etapa ?? "producao";
+    const st = (p.envios ?? []).map((e) => e.status);
+    const admin = `${SITE_URL}/admin/clientes/${p.ref}`;
+    const quem = `${p.nome} (${p.cidade})`;
+    // the carrier gave up
+    if (etapa === "enviado" && st.includes("undelivered") && (await primeiraVez(`parado:naoentregue:${p.ref}`, 120))) {
+      await avisarAtelie("Entrega não realizada", `A transportadora marcou "não entregue" no pedido de ${quem}. Vale falar com a cliente e com o Melhor Envio.`, admin);
+    }
+    // label paid but the chair wasn't posted
+    if (etapa === "producao" && st.length && st.every((s) => s === "released" || s === "generated")) {
+      const desde = p.etapaEm?.producao ?? p.pagoEm ?? p.em;
+      if (diasUteisDesde(desde, hoje) >= POSTAR_DIAS_UTEIS && (await primeiraVez(`parado:postar:${p.ref}`, 60))) {
+        await avisarAtelie("Etiqueta paga, cadeira não postada", `A etiqueta do pedido de ${quem} já está paga, mas a cadeira ainda não foi postada. Leve na agência (a etiqueta vence em alguns dias).`, admin);
+      }
+    }
+    // posted long ago and still not delivered
+    const enviado = p.etapaEm?.enviado;
+    if (etapa !== "enviado" || !enviado) continue;
+    const dias = diasUteisDesde(enviado, hoje);
+    if (dias < VIAGEM_DIAS_UTEIS || dias > 40) continue;
+    if (!(await primeiraVez(`parado:${p.ref}`, 120))) continue;
+    const comRastreio = st.length > 0;
+    await avisarAtelie(
+      "Pedido parado no correio",
+      comRastreio
+        ? `A cadeira de ${quem} foi enviada há ${dias} dias úteis e ainda não foi entregue. ${p.entrega?.email ? "Mandei um e-mail para a cliente dizendo que vocês estão acompanhando." : "A cliente não tem e-mail no pedido; vale um WhatsApp."} Confira o rastreio e, se precisar, abra uma reclamação no Melhor Envio.`
+        : `A cadeira de ${quem} foi enviada há ${dias} dias úteis e continua como "enviado". Não consigo ver o rastreio desse código: confira se ela já chegou e marque como entregue, ou fale com a transportadora.`,
+      admin
+    );
+    const email = p.entrega?.email?.trim().toLowerCase();
+    if (!comRastreio || !email || st.every((s) => s === "delivered")) continue;
+    if (!(await primeiraVez(`parado:cliente:${p.ref}`, 120))) continue;
+    try {
+      const m = emailEntregaDeOlho(p);
+      await correio.enviar(email, m.assunto, m.texto, m.html);
+    } catch (err) {
+      await desfazer(`parado:cliente:${p.ref}`);
+      console.error("entrega parada", err);
+    }
+  }
+}
+
+// --- 12. saldo baixo no Melhor Envio ---------------------------------------------------
+
+/** A label when the order has no shipping price to go by (free shipping in ES). */
+const ETIQUETA_ESTIMADA = 45;
+
+/** Chairs paid and waiting for a label, and what their labels should cost. */
+export function etiquetasEsperando(pedidos: PedidoCliente[]) {
+  let cadeiras = 0;
+  let custo = 0;
+  for (const p of pedidos) {
+    if (p.status !== "pago" || (p.etapa ?? "producao") !== "producao" || p.envios?.some((e) => e.status !== "pending" && e.status !== "canceled")) continue;
+    const n = p.porTipo ? p.porTipo.normal + p.porTipo.infantil + p.porTipo.reclinavel : 0;
+    if (!n) continue;
+    cadeiras += n;
+    custo += p.frete?.valor ? p.frete.valor : n * ETIQUETA_ESTIMADA;
+  }
+  return { cadeiras, custo: Math.round(custo * 100) / 100 };
+}
+
+async function saldoBaixo(pedidos: PedidoCliente[]) {
+  const { cadeiras, custo } = etiquetasEsperando(pedidos);
+  if (!cadeiras) return;
+  if (!(await primeiraVez(`saldo:${diaBR()}`, 3))) return;
+  const saldo = await saldoMelhorEnvio();
+  if (saldo === null || saldo >= custo) return;
+  await avisarAtelie(
+    "Saldo baixo no Melhor Envio",
+    `${cadeiras === 1 ? "Tem 1 cadeira paga esperando etiqueta" : `Tem ${cadeiras} cadeiras pagas esperando etiqueta`} (cerca de ${brl(custo)} de frete), mas o saldo do Melhor Envio é ${brl(saldo)}. Coloque pelo menos ${brl(Math.ceil(custo - saldo))} antes de gerar as etiquetas.`,
+    "https://melhorenvio.com.br/painel/gerenciar/carteira",
+    "moneybag"
+  );
+}
+
+// --- 13. cliente fiel: coleção numerada antes de todo mundo ---------------------------------
+
+const FIEL_PCT = 10;
+const FIEL_DIAS = 30;
+/** Paid orders (ever) that make a customer "da casa". */
+const FIEL_PEDIDOS = 2;
+
+/** E-mails (on the list, so with consent) of customers with 2+ paid orders, with their name. */
+export function clientesFieis(pedidos: PedidoCliente[], lista: Assinante[]) {
+  const naLista = new Set(lista.map((a) => a.email));
+  const porEmail = new Map<string, { nome: string; n: number }>();
+  for (const p of pedidos) {
+    const email = p.entrega?.email?.trim().toLowerCase();
+    if (!email || p.status !== "pago" || p.origem === "painel" || !naLista.has(email)) continue;
+    const c = porEmail.get(email) ?? { nome: p.nome, n: 0 };
+    c.n++;
+    porEmail.set(email, c);
+  }
+  return [...porEmail].filter(([, c]) => c.n >= FIEL_PEDIDOS).map(([email, c]) => ({ email, nome: c.nome }));
+}
+
+export function emailClienteFiel(a: { email: string; nome?: string }, col: Pick<Colecao, "id" | "nome" | "descricao" | "total" | "abreEm">, produtos: Produto[], c: Pick<Cupom, "codigo" | "validoAte">): Email {
+  const nome = primeiroNome(a.nome);
+  const link = `${SITE_URL}/colecao/${col.id}`;
+  const sair = linkSair(a.email);
+  const abre = col.abreEm && col.abreEm > Date.now() ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(col.abreEm).replace(", ", " às ") : null;
+  const assunto = `${nome ? `${nome}, você` : "Você"} fica sabendo primeiro: ${col.nome}`;
+  const corpo = corpoTexto(
+    `<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#8a5a2b">Só para clientes da casa</p>` +
+      `<h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.2">${esc(col.nome)}</h1>` +
+      paragrafo(`Oi${nome ? `, ${esc(nome)}` : ""}! Você já levou mais de uma cadeira do ateliê, então conta antes de todo mundo: vem aí uma coleção numerada, com só <strong>${col.total} cadeiras</strong>. Cada uma sai com o seu número (nº 01 de ${col.total}, nº 02…) e, quando acabam, não voltam.`) +
+      (col.descricao ? paragrafo(esc(col.descricao), "font-style:italic;color:#5c584f") : "") +
+      (produtos.length ? grade(produtos.slice(0, 3)) : "") +
+      paragrafo(abre ? `Ela abre <strong>${abre}</strong>. Para garantir o seu número, separe este cupom, que é só seu:` : "Ela já está aberta. Para garantir o seu número, este cupom é só seu:") +
+      caixaCupom(c.codigo, `${FIEL_PCT}% de desconto`, c.validoAte ? `. Vale até ${dataBR(c.validoAte)}, uma vez.` : "") +
+      botao("Ver a coleção", link)
+  );
+  const html = envelope({ assunto, previa: `Coleção numerada, só ${col.total} cadeiras, e um cupom de ${FIEL_PCT}% só seu.`, corpo, sair, motivo: "Você recebe este e-mail porque é cliente do ateliê e pediu novidades." });
+  const texto = [
+    `Oi${nome ? `, ${nome}` : ""}! Você fica sabendo antes de todo mundo: ${col.nome}, coleção numerada com só ${col.total} cadeiras.`,
+    abre ? `Abre ${abre}.` : "Já está aberta.",
+    `Seu cupom: ${c.codigo} (${FIEL_PCT}% de desconto${c.validoAte ? `, até ${dataBR(c.validoAte)}` : ""}).`,
+    "",
+    `Ver a coleção: ${link}`,
+    "",
+    `Não quer mais receber estes e-mails? ${sair}`,
+  ].join("\n");
+  return { assunto, texto, html, cabecalhos: cabecalhosSair(sair) };
+}
+
+async function clientesDaCasa(correio: CorreioAberto, lista: Assinante[], content: SiteContent) {
+  const colecoes = await listarColecoes();
+  if (!colecoes.length) return 0;
+  const nums = await numerosDasColecoes(colecoes.map((c) => c.id));
+  const novas = colecoes.filter((c) => {
+    const s = situacaoDe(c, nums.get(c.id)?.vendidos ?? 0);
+    return (s === "espera" || s === "aberta") && Date.now() - c.criadaEm < 60 * DIA;
+  });
+  if (!novas.length) return 0;
+  const fieis = clientesFieis(await pedidosRecentes(1000), lista);
+  if (!fieis.length) return 0;
+  const [sairam] = (await redis([["SMEMBERS", "emails:sair"]])) as string[][];
+  const fora = new Set(sairam ?? []);
+  const produtos = produtosDaLoja(content);
+  let n = 0;
+  for (const col of novas) {
+    const daColecao = produtos.filter((p) => col.modelos.includes(p.base.nome));
+    for (const a of fieis) {
+      if (fora.has(a.email)) continue;
+      const chave = `fiel:${col.id}:${a.email}`;
+      if (!(await primeiraVez(chave, 400))) continue;
+      try {
+        const c = await novoCupomUnico("FIEL", FIEL_PCT, FIEL_DIAS, `Cliente da casa, ${col.nome}: ${a.email}`);
+        const m = emailClienteFiel(a, col, daColecao, c);
+        await correio.enviar(a.email, m.assunto, m.texto, m.html, m.cabecalhos);
+        n++;
+      } catch (err) {
+        await desfazer(chave);
+        console.error("cliente fiel", err);
+      }
+    }
+  }
+  return n;
+}
+
 // --- runner -----------------------------------------------------------------------
 
 let ultimaTentativa = 0;
@@ -1073,6 +1290,9 @@ export async function rodarAutomacoes() {
     await pedidosDeFoto(correio, pedidos).catch((err) => console.error("automacao 7", err));
     await aindaPensando(correio, lista, content, pedidos).catch((err) => console.error("automacao 8", err));
     await vigiarSite().catch((err) => console.error("automacao 9", err));
+    await entregasParadas(correio, pedidos).catch((err) => console.error("automacao 11", err));
+    await saldoBaixo(pedidos).catch((err) => console.error("automacao 12", err));
+    await clientesDaCasa(correio, lista, content).catch((err) => console.error("automacao 13", err));
   } finally {
     correio.fechar();
   }

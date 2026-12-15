@@ -115,8 +115,8 @@ export const cuponsDaVitrine = unstable_cache(cuponsAutomaticos, ["cupons-vitrin
 
 /** A one-use welcome coupon (lib/lista-email.ts keeps them apart from the admin's list). */
 async function cupomDeBoasVindas(cod: string): Promise<CupomComUsos | undefined> {
-  // OLA… = welcome window codes; VOLTA… = "um ano com a sua cadeira", FOTO… = customer photo published (lib/automacoes.ts)
-  if (!/^(OLA|VOLTA|FOTO)/.test(cod)) return undefined;
+  // OLA… = welcome window codes; VOLTA… = "um ano com a sua cadeira", FOTO… = customer photo published, FIEL… = cliente da casa (lib/automacoes.ts)
+  if (!/^(OLA|VOLTA|FOTO|FIEL)/.test(cod)) return undefined;
   const [bruto, usos] = (await redis([
     ["HGET", "boasvindas:cupons", cod],
     ["HGET", K.usos, cod],
