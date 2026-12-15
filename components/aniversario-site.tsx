@@ -15,6 +15,9 @@
 // a purple/gold thread with sequin-coloured pennants, a gold mask seal, carnival confetti,
 // a "Carnaval" tag on the cards, a note in Novidades / cart and a purple final band —
 // no coupon (none was given for Carnaval). `useVisual()` picks the theme's look.
+// Dia das Mães = sketch A "Laço de presente" (user 2026-12-15): a pink satin ribbon draped across
+// sections with bows at the hooks, falling rose petals, a "Para a mãe" gift tag on the cards and a
+// satin-pink "Feliz Dia das Mães" final band with a big white bow. No coupon.
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -31,6 +34,10 @@ const OURO = "#c9973f",
   ESPRESSO = "#241c14",
   COURO = "#8a5636";
 
+const ROSA = "#d6336c",
+  ROSA_ESCURO = "#a8325e",
+  ROSA_CLARO = "#f7b6c8";
+
 const ROXO = "#2a1140",
   DOURADO = "#e6b84a",
   MAGENTA = "#d6337f",
@@ -39,7 +46,9 @@ const ROXO = "#2a1140",
   CREME = "#fff3c4";
 
 type Visual = {
-  id: "aniversario" | "carnaval";
+  id: "aniversario" | "carnaval" | "maes";
+  dia: string;
+  laco?: [string, string];
   anos: number;
   ano: number;
   fio: [string, string];
@@ -51,10 +60,35 @@ type Visual = {
 function useVisual(): Visual | null {
   const t = useTema();
   if (t?.id === "aniversario")
-    return { id: "aniversario", anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [COURO, OURO_CLARO], tramas: [[OURO, "#a87a2a"], [TERRACOTA, "#96491f"], [AREIA, "#e3d3b4"]], confete: [OURO, OURO_CLARO, TERRACOTA, AREIA, COURO] };
+    return { id: "aniversario", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [COURO, OURO_CLARO], tramas: [[OURO, "#a87a2a"], [TERRACOTA, "#96491f"], [AREIA, "#e3d3b4"]], confete: [OURO, OURO_CLARO, TERRACOTA, AREIA, COURO] };
   if (t?.id === "carnaval")
-    return { id: "carnaval", anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [ROXO, DOURADO], tramas: [[MAGENTA, "#a8215f"], [TURQUESA, "#137a76"], [DOURADO, "#b88a24"], [LARANJA, "#c2661a"]], confete: [DOURADO, MAGENTA, TURQUESA, LARANJA, CREME, "#8e4bd6"] };
+    return { id: "carnaval", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [ROXO, DOURADO], tramas: [[MAGENTA, "#a8215f"], [TURQUESA, "#137a76"], [DOURADO, "#b88a24"], [LARANJA, "#c2661a"]], confete: [DOURADO, MAGENTA, TURQUESA, LARANJA, CREME, "#8e4bd6"] };
+  if (t?.id === "maes")
+    return { id: "maes", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [ROSA_ESCURO, ROSA_CLARO], tramas: [], confete: [ROSA, ROSA_ESCURO, ROSA_CLARO, "#ffffff", "#c2185b"] };
   return null;
+}
+
+const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/** Satin bow (Dia das Mães). viewBox -26 -14 52 40, knot at 0,0. */
+function LacoDesenho({ cor = ROSA, escuro = ROSA_ESCURO }: { cor?: string; escuro?: string }) {
+  return (
+    <g>
+      <path d="M0 0 C-10 -12 -26 -10 -24 0 C-26 10 -10 12 0 0Z" fill={cor} />
+      <path d="M0 0 C10 -12 26 -10 24 0 C26 10 10 12 0 0Z" fill={cor} />
+      <path d="M-8 -4 C-14 -6 -18 -4 -18 0 M8 -4 C14 -6 18 -4 18 0" stroke="#ffffff77" strokeWidth={1.4} fill="none" />
+      <path d="M0 0 L-8 20 L-4 19 L-2 23Z M0 0 L8 20 L4 19 L2 23Z" fill={escuro} />
+      <circle r={4.2} fill={escuro} />
+    </g>
+  );
+}
+
+export function Laco({ className = "", cor, escuro }: { className?: string; cor?: string; escuro?: string }) {
+  return (
+    <svg viewBox="-26 -14 52 40" aria-hidden className={`overflow-visible ${className}`} preserveAspectRatio="xMidYMid meet">
+      <LacoDesenho cor={cor} escuro={escuro} />
+    </svg>
+  );
 }
 
 /** Confetti colours for the add-to-cart burst while a site-wide look is on, else null. */
@@ -145,9 +179,25 @@ function Varal({ v }: { v: Visual }) {
             <Trama key={i} id={`${id}-${i}`} a={a} b={b} />
           ))}
         </defs>
-        <path d={fio} fill="none" stroke={v.fio[0]} strokeWidth={1.4} />
-        <path d={fio} fill="none" stroke={v.fio[1]} strokeWidth={0.8} strokeDasharray="3 3" />
-        {v.id === "carnaval" ? <Lantejoulas w={w} passo={passo} yEm={yEm} /> : bandeiras}
+        {v.id === "maes" ? (
+          <>
+            <path d={fio} fill="none" stroke={v.fio[0]} strokeWidth={6} strokeLinecap="round" />
+            <path d={fio} fill="none" stroke={v.fio[1]} strokeWidth={1.6} transform="translate(0 -1.3)" />
+            {Array.from({ length: n + 1 }, (_, i) => (
+              <g key={i} transform={`translate(${r1(passo * i)} ${y0 + 2}) scale(${w > 700 ? 0.85 : 0.65})`}>
+                <g className="natal-pend" style={{ transformOrigin: "0 0", animationDelay: `-${(i * 0.7).toFixed(1)}s` }}>
+                  <LacoDesenho cor={v.laco?.[0]} escuro={v.laco?.[1]} />
+                </g>
+              </g>
+            ))}
+          </>
+        ) : (
+          <>
+            <path d={fio} fill="none" stroke={v.fio[0]} strokeWidth={1.4} />
+            <path d={fio} fill="none" stroke={v.fio[1]} strokeWidth={0.8} strokeDasharray="3 3" />
+            {v.id === "carnaval" ? <Lantejoulas w={w} passo={passo} yEm={yEm} /> : bandeiras}
+          </>
+        )}
       </>
     );
   }
@@ -194,6 +244,7 @@ export function SeloMiniAniversario({ className = "" }: { className?: string }) 
 }
 
 function Selo({ v, className = "" }: { v: Visual; className?: string }) {
+  if (v.id === "maes") return <Laco className={className} />;
   return v.id === "carnaval" ? <SeloMascara className={className} /> : <SeloMini anos={v.anos} className={className} />;
 }
 
@@ -261,7 +312,14 @@ function MascaraDesenho() {
 
 /** Costume mask hanging off the header logo during Carnaval (where the birthday puts "1 ano"). */
 export function MascaraNoLogo() {
-  if (useVisual()?.id !== "carnaval") return null;
+  const v = useVisual();
+  if (v?.id === "maes")
+    return (
+      <span aria-hidden className="carn-logo pointer-events-none absolute -left-3.5 -top-3 block w-8">
+        <Laco className="w-full drop-shadow-[0_1px_1px_rgba(120,20,60,0.3)]" />
+      </span>
+    );
+  if (v?.id !== "carnaval") return null;
   return (
     <span aria-hidden className="carn-logo pointer-events-none absolute -left-3.5 -top-3.5 block w-11">
       <MascaraFantasia className="w-full drop-shadow-[0_2px_2px_rgba(42,17,64,0.3)]" />
@@ -313,6 +371,25 @@ export function ConfeteAniversario() {
   const id = useId().replace(/:/g, "");
   const v = useVisual();
   if (!v) return null;
+  if (v.id === "maes")
+    return (
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {Array.from({ length: 16 }, (_, k) => {
+          const t = 12 + (k % 3) * 4;
+          return (
+            <span
+              key={k}
+              className="maes-petala"
+              style={{ left: `${(k * 6.3 + 2) % 98}%`, animationDuration: `${10 + (k % 4) * 3}s`, animationDelay: `-${((k * 1.3) % 12).toFixed(1)}s` }}
+            >
+              <svg viewBox="-10 -10 20 20" width={t} height={t}>
+                <path d="M0 -9 C7 -7 9 2 0 9 C-9 2 -7 -7 0 -9Z" fill={v.confete[k % 4]} opacity={0.9} />
+              </svg>
+            </span>
+          );
+        })}
+      </div>
+    );
   if (v.id === "carnaval")
     return (
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -367,6 +444,13 @@ export function ConfeteAniversario() {
 export function SubtituloEscolhaAniversario() {
   const v = useVisual();
   if (!v) return null;
+  if (v.id === "maes")
+    return (
+      <p className="mt-1 flex items-center gap-2 font-serif text-base italic text-[#a8325e]">
+        <Laco className="h-5 w-6 shrink-0" />
+        Uma cadeira de presente para a sua mãe
+      </p>
+    );
   if (v.id === "carnaval")
     return (
       <p className="mt-1 flex items-center gap-2 font-serif text-base italic text-[#7a2a8c]">
@@ -389,6 +473,29 @@ export function EnfeiteAniversarioCartao({ i }: { i: number }) {
   if (!v) return null;
   const carnaval = v.id === "carnaval";
   const fio = 14 + (i % 2) * 12;
+  if (v.id === "maes") {
+    const c = 6 + (i % 2) * 8;
+    return (
+      <svg aria-hidden viewBox={`-29 0 58 ${c + 72}`} className="pointer-events-none absolute -top-1 right-3 z-10 w-12 sm:right-4 sm:w-14">
+        <g className="natal-pend" style={{ transformOrigin: "0 0", animationDelay: `-${(i * 0.9).toFixed(1)}s` }}>
+          <line y2={c} stroke={ROSA_ESCURO} strokeWidth={1} />
+          <g transform={`translate(0 ${c})`}>
+            <path d="M-20 10 L-12 0 H20 V34 H-12 L-20 24Z" fill="#fbe3ea" stroke="#c2456b" />
+            <circle cx={-13} cy={17} r={2.4} fill="#fff" stroke="#c2456b" />
+            <text x={5} y={15} textAnchor="middle" fontFamily="var(--font-display), serif" fontStyle="italic" fontSize={8} fill={ROSA_ESCURO}>
+              Para a
+            </text>
+            <text x={5} y={27} textAnchor="middle" fontFamily="var(--font-display), serif" fontStyle="italic" fontWeight={700} fontSize={10} fill={ROSA_ESCURO}>
+              mãe
+            </text>
+          </g>
+          <g transform={`translate(0 ${c + 50}) scale(0.55)`}>
+            <LacoDesenho />
+          </g>
+        </g>
+      </svg>
+    );
+  }
   if (carnaval)
     return (
       <div aria-hidden className="pointer-events-none absolute -top-2 right-2 z-10 w-12 sm:right-3 sm:w-14">
@@ -435,6 +542,16 @@ export function EtiquetaCupomAniversario() {
   const v = useVisual();
   const [copiado, setCopiado] = useState(false);
   if (!v) return null;
+  if (v.id === "maes")
+    return (
+      <div className="relative mt-4 inline-flex max-w-full items-center gap-3 border border-[#a8325e]/30 bg-[#fdf0f4] py-2.5 pl-3 pr-4 text-sm text-ink shadow-[3px_3px_0_0_rgba(214,51,108,0.22)]">
+        <Laco className="h-8 w-10 shrink-0" />
+        <span className="min-w-0">
+          <em className="block font-serif text-lg italic leading-tight text-[#a8325e]">Dia das Mães, {ddmm(v.dia)}</em>
+          <span className="text-ink-soft">A cadeira com o nome dela trançado à mão</span>
+        </span>
+      </div>
+    );
   if (v.id === "carnaval")
     return (
       <div className="relative mt-4 inline-flex max-w-full items-center gap-3 border border-[#2a1140]/30 bg-[#f7f0fb] py-2.5 pl-3 pr-4 text-sm text-ink shadow-[3px_3px_0_0_rgba(214,51,127,0.25)]">
@@ -476,6 +593,13 @@ export function EtiquetaCupomAniversario() {
 export function AniversarioNoCarrinho() {
   const v = useVisual();
   if (!v) return null;
+  if (v.id === "maes")
+    return (
+      <p className="flex items-center gap-2 border-b border-line bg-[#fdf0f4] px-6 py-2 text-xs text-ink-soft">
+        <Laco className="h-5 w-6 shrink-0" />
+        <span>Dia das Mães, {ddmm(v.dia)}: escolha &quot;Personalizado&quot; e o nome dela vai trançado na cadeira.</span>
+      </p>
+    );
   if (v.id === "carnaval")
     return (
       <p className="flex items-center gap-2 border-b border-line bg-[#f7f0fb] px-6 py-2 text-xs text-ink-soft">
@@ -515,6 +639,31 @@ export function FinalDeAniversario() {
   const v = useVisual();
   const caminho = usePathname();
   if (!v || caminho?.startsWith("/admin")) return null;
+  if (v.id === "maes")
+    return (
+      <section aria-label="Dia das Mães" className="maes-cetim relative overflow-hidden text-white">
+        <Varal v={{ ...v, fio: ["#fff3f6", "#ffd1df"], laco: ["#ffffff", "#f7a8c0"] }} />
+        <ConfeteAniversario />
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 px-6 pb-10 pt-20 text-center md:flex-row md:justify-between md:pb-12 md:pt-24 md:text-left">
+          <div className="flex items-center gap-4">
+            <Laco cor="#ffffff" escuro="#ffd1df" className="carn-logo hidden h-16 w-20 shrink-0 md:block" />
+            <div>
+              <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
+                Feliz Dia das <em className="text-[#ffe1ea]">Mães</em>
+              </h2>
+              <p className="mt-2 max-w-[50ch] text-sm text-[#ffe6ee] md:text-base">
+                Uma cadeira trançada à mão, com o nome dela, para ela descansar na praia do jeito que merece.
+              </p>
+            </div>
+          </div>
+          {caminho === "/categoria/cadeiras" ? null : (
+            <Link href="/categoria/cadeiras" className="bg-white px-5 py-2.5 text-sm font-semibold text-[#a8325e] hover:bg-[#fff3f6]">
+              Ver as cadeiras
+            </Link>
+          )}
+        </div>
+      </section>
+    );
   if (v.id === "carnaval")
     return (
       <section aria-label={`Carnaval ${v.ano}`} className="carn-paete relative overflow-hidden text-[#fff3c4]">

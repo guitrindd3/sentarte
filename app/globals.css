@@ -399,7 +399,7 @@ html.anonovo-praia .natal-cabecalho { border-bottom-color: #0d1a30; }
 .tema-fita { position: absolute; left: -36px; top: 18px; width: 140px; transform: rotate(-45deg); text-align: center; font-size: 10px; font-weight: 600; line-height: 18px; letter-spacing: 0.06em; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25); }
 @media (min-width: 768px) { .tema-fita { left: -40px; top: 22px; width: 160px; font-size: 11px; line-height: 20px; } }
 .tema-fita-carnaval { background: #2a1140; color: #e6b84a; box-shadow: 0 0 0 2px #2a1140, 0 0 0 3px #e6b84a; }
-.tema-fita-maes { background: #a8325e; color: #fff; }
+.tema-fita-maes { background: #a8325e; color: #fff; box-shadow: 0 0 0 2px #a8325e, 0 0 0 3px #f7c2d3; }
 .tema-fita-namorados { background: #5c0f1d; color: #ffe9ea; }
 .tema-fita-pais { background: #1f3b5c; color: #f3f7fb; }
 .tema-fita-criancas { background: #e07a1f; color: #fff; }
@@ -444,3 +444,9 @@ html.anonovo-praia .natal-cabecalho { border-bottom-color: #0d1a30; }
 .carn-logo { transform-origin: 70% 60%; animation: carn-logo 3.4s ease-in-out infinite alternate; }
 @keyframes carn-logo { from { transform: rotate(-12deg); } to { transform: rotate(-4deg); } }
 @media (prefers-reduced-motion: reduce) { .carn-trilho, .carn-logo { animation: none !important; } }
+
+/* Dia das Mães "Laço de presente" (aniversario-site.tsx / temas-datas.tsx) */
+.maes-cetim { background: linear-gradient(180deg, #e05a86, #b8346a 55%, #a8325e); }
+.maes-petala { position: absolute; top: -24px; animation: maes-petala 12s linear infinite; will-change: transform; }
+@keyframes maes-petala { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 10% { opacity: 0.95; } 50% { transform: translate(26px, 52vh) rotate(160deg); } 100% { transform: translate(-10px, 105vh) rotate(340deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .maes-petala { display: none; } }
