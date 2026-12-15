@@ -147,7 +147,7 @@ function Varal({ v }: { v: Visual }) {
         </defs>
         <path d={fio} fill="none" stroke={v.fio[0]} strokeWidth={1.4} />
         <path d={fio} fill="none" stroke={v.fio[1]} strokeWidth={0.8} strokeDasharray="3 3" />
-        {bandeiras}
+        {v.id === "carnaval" ? <Lantejoulas w={w} passo={passo} yEm={yEm} /> : bandeiras}
       </>
     );
   }
@@ -156,6 +156,35 @@ function Varal({ v }: { v: Visual }) {
       {conteudo}
     </svg>
   );
+}
+
+/** Carnaval: a cord of twinkling sequins along the thread, with a gold sequin drop hanging every ~100px
+ * (user 2026-12-15 picked sketch A "Paetê e lantejoula"). */
+function Lantejoulas({ w, passo, yEm }: { w: number; passo: number; yEm: (x: number) => number }) {
+  const cores = [DOURADO, MAGENTA, TURQUESA, LARANJA];
+  const espaco = w > 700 ? 15 : 12;
+  const pecas: ReactNode[] = [];
+  let k = 0;
+  for (let x = espaco / 2; x < w; x += espaco, k++) {
+    const t = (x % passo) / passo;
+    if (t < 0.03 || t > 0.97) continue;
+    const y = yEm(x) + 4;
+    const grande = k % 5 === 0;
+    pecas.push(
+      <circle key={k} className="carn-brilha" style={{ animationDelay: `-${((k * 0.17) % 1.8).toFixed(2)}s` }} cx={r1(x)} cy={r1(y)} r={grande ? 5 : 3.6} fill={grande ? DOURADO : cores[k % 4]} stroke="#ffffff66" strokeWidth={0.7} />,
+    );
+    if (k % 7 === 3) {
+      const queda = 12 + (k % 3) * 5;
+      pecas.push(
+        <g key={`g${k}`} transform={`translate(${r1(x)} ${r1(y)})`}>
+          <line y2={queda} stroke={DOURADO} strokeWidth={0.8} />
+          <circle className="carn-brilha" style={{ animationDelay: `-${((k * 0.31) % 1.8).toFixed(2)}s` }} cy={queda + 5} r={5.5} fill={DOURADO} stroke={CREME} strokeWidth={0.6} />
+          <circle cx={-1.8} cy={queda + 3.2} r={1.6} fill="#fff8" />
+        </g>,
+      );
+    }
+  }
+  return <>{pecas}</>;
 }
 
 /** Small woven-gold "1" seal (birthday version of the holly / sparkle accents). */
@@ -168,23 +197,77 @@ function Selo({ v, className = "" }: { v: Visual; className?: string }) {
   return v.id === "carnaval" ? <SeloMascara className={className} /> : <SeloMini anos={v.anos} className={className} />;
 }
 
-/** Purple seal with a gold carnival mask (Carnaval version of the "1" seal). */
-function SeloMascara({ className = "" }: { className?: string }) {
+/**
+ * Costume mask (user 2026-12-15: "uma máscara como se fosse de fantasia"): gold Venetian mask with
+ * a sequin edge, purple filigree, a magenta jewel and a plume of magenta / turquoise / gold feathers.
+ */
+export function MascaraFantasia({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 84 62" aria-hidden className={`overflow-visible ${className}`} preserveAspectRatio="xMidYMid meet">
+      <MascaraDesenho />
+    </svg>
+  );
+}
+
+function MascaraDesenho() {
   const id = useId().replace(/:/g, "");
+  const corpo = "M8 34 C8 22 22 20 40 28 C58 20 72 22 72 34 C72 49 59 55 48 51 C44 49 41.2 45 40 42.5 C38.8 45 36 49 32 51 C21 55 8 49 8 34Z";
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${id}o`} x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0" stopColor="#fff1b8" />
+          <stop offset="0.45" stopColor={DOURADO} />
+          <stop offset="1" stopColor="#9c7419" />
+        </linearGradient>
+        <radialGradient id={`${id}j`} cx="0.35" cy="0.3">
+          <stop offset="0" stopColor="#ffd1e6" />
+          <stop offset="0.5" stopColor={MAGENTA} />
+          <stop offset="1" stopColor="#7d1645" />
+        </radialGradient>
+      </defs>
+      {/* feathers */}
+      <g className="carn-pluma" style={{ transformOrigin: "62px 26px" }}>
+        {[
+          [MAGENTA, "M62 27 C58 14 62 3 70 -2 C69 8 68 18 64 27Z", "M63 26 C63 16 65 7 69 1"],
+          [TURQUESA, "M64 27 C66 14 74 7 82 6 C77 13 72 21 66 28Z", "M65 27 C69 19 74 13 80 8"],
+          [DOURADO, "M60 27 C52 17 51 7 55 0 C58 9 60 18 62 27Z", "M61 26 C57 18 55 10 56 3"],
+        ].map(([cor, p, nervura], i) => (
+          <g key={i}>
+            <path d={p} fill={cor} stroke="#00000022" strokeWidth={0.5} />
+            <path d={nervura} fill="none" stroke="#ffffff99" strokeWidth={0.7} />
+          </g>
+        ))}
+      </g>
+      {/* ribbons */}
+      <path d="M9 33 C3 34 0 40 2 46 C4 41 6 38 10 37Z" fill={MAGENTA} />
+      <path d="M71 33 C77 34 80 40 78 46 C76 41 74 38 70 37Z" fill={MAGENTA} />
+      {/* body */}
+      <path d={corpo} fill={`url(#${id}o)`} stroke="#7a5a12" strokeWidth={0.8} />
+      {/* filigree */}
+      <path d="M14 40 C18 44 23 45 27 43 M66 40 C62 44 57 45 53 43 M20 27 C24 26 28 27 31 29 M60 27 C56 26 52 27 49 29" fill="none" stroke={ROXO} strokeWidth={0.9} strokeLinecap="round" opacity={0.75} />
+      {/* eyes */}
+      <path d="M17 35 C20 30 30 29 34 34 C30 38 21 39 17 35Z" fill={ROXO} stroke="#7a5a12" strokeWidth={0.6} />
+      <path d="M63 35 C60 30 50 29 46 34 C50 38 59 39 63 35Z" fill={ROXO} stroke="#7a5a12" strokeWidth={0.6} />
+      {/* sequin edge */}
+      <path d={corpo} fill="none" stroke={CREME} strokeWidth={2.4} strokeLinecap="round" strokeDasharray="0 4.2" className="carn-brilha" />
+      {/* jewel */}
+      <path d="M40 22 L44 27 L40 32 L36 27Z" fill={`url(#${id}j)`} stroke={CREME} strokeWidth={0.6} />
+      <circle cx="26" cy="44" r="1.4" fill={TURQUESA} />
+      <circle cx="54" cy="44" r="1.4" fill={TURQUESA} />
+    </>
+  );
+}
+
+/** The costume mask on a purple sequin disc (Carnaval version of the "1" seal). */
+function SeloMascara({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" aria-hidden className={`overflow-visible ${className}`} preserveAspectRatio="xMidYMid meet">
-      <defs>
-        <Trama id={id} a={DOURADO} b="#b88a24" />
-      </defs>
       <circle cx="20" cy="20" r="18.5" fill={ROXO} />
-      <circle cx="20" cy="20" r="16" fill="none" stroke={DOURADO} strokeWidth="0.9" strokeDasharray="2 1.6" />
-      <path d="M27 14 C29 9 33 8 35 9 C32 10 30 12 29 15Z" fill={MAGENTA} />
-      <path d="M8 19 C8 15 13 14 20 17 C27 14 32 15 32 19 C32 25 27 27 23.5 25.5 C21.5 24.5 20 22.5 20 22.5 C20 22.5 18.5 24.5 16.5 25.5 C13 27 8 25 8 19Z" fill={`url(#${id})`} stroke={CREME} strokeWidth="0.5" />
-      <ellipse cx="14.6" cy="20.2" rx="2.9" ry="1.9" fill={ROXO} />
-      <ellipse cx="25.4" cy="20.2" rx="2.9" ry="1.9" fill={ROXO} />
-      <circle cx="20" cy="27.5" r="0.9" fill={TURQUESA} />
-      <circle cx="11" cy="27" r="0.7" fill={MAGENTA} />
-      <circle cx="29" cy="27" r="0.7" fill={LARANJA} />
+      <circle cx="20" cy="20" r="16.4" fill="none" stroke={DOURADO} strokeWidth="1.6" strokeLinecap="round" strokeDasharray="0 3.4" className="carn-brilha" />
+      <svg x="3" y="7" width="34" height="26" viewBox="0 0 84 62" overflow="visible">
+        <MascaraDesenho />
+      </svg>
     </svg>
   );
 }
@@ -226,14 +309,14 @@ export function ConfeteAniversario() {
         {Array.from({ length: 18 }, (_, k) => (
           <span
             key={k}
-            className="anonovo-confete-cai"
+            className="carn-lant"
             style={{
               left: `${(k * 5.9 + 2) % 100}%`,
+              width: 7 + (k % 3) * 3,
+              height: 7 + (k % 3) * 3,
               animationDelay: `-${((k * 1.1) % 10).toFixed(1)}s`,
               animationDuration: `${8 + (k % 4) * 2}s`,
               background: v.confete[k % v.confete.length],
-              borderRadius: k % 3 === 0 ? "50%" : "1px",
-              opacity: 0.85,
             }}
           />
         ))}
@@ -296,6 +379,15 @@ export function EnfeiteAniversarioCartao({ i }: { i: number }) {
   if (!v) return null;
   const carnaval = v.id === "carnaval";
   const fio = 14 + (i % 2) * 12;
+  if (carnaval)
+    return (
+      <div aria-hidden className="pointer-events-none absolute -top-2 right-2 z-10 w-12 sm:right-3 sm:w-14">
+        <div className="natal-pend" style={{ transformOrigin: "50% 0", animationDelay: `-${(i * 0.9).toFixed(1)}s` }}>
+          <div className="mx-auto w-px bg-[#e6b84a]" style={{ height: 4 + (i % 2) * 6 }} />
+          <MascaraFantasia className="-mt-1 w-full drop-shadow-[0_3px_3px_rgba(42,17,64,0.35)]" />
+        </div>
+      </div>
+    );
   return (
     <svg
       aria-hidden
@@ -415,12 +507,12 @@ export function FinalDeAniversario() {
   if (!v || caminho?.startsWith("/admin")) return null;
   if (v.id === "carnaval")
     return (
-      <section aria-label={`Carnaval ${v.ano}`} className="relative overflow-hidden bg-[#2a1140] text-[#fff3c4]">
+      <section aria-label={`Carnaval ${v.ano}`} className="carn-paete relative overflow-hidden text-[#fff3c4]">
         <Varal v={v} />
         <ConfeteAniversario />
         <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 px-6 pb-10 pt-20 text-center md:flex-row md:justify-between md:pb-12 md:pt-24 md:text-left">
           <div className="flex items-center gap-4">
-            <SeloMascara className="hidden h-16 w-16 shrink-0 md:block" />
+            <MascaraFantasia className="hidden h-24 w-32 shrink-0 md:block" />
             <div>
               <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
                 Bom <em className="text-[#e6b84a]">Carnaval!</em>
