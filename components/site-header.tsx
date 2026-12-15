@@ -55,7 +55,7 @@ export function SiteHeader({ siteName, whatsappNumero }: { siteName: string; wha
               }
             }}
           >
-            <span className="relative">
+            <span className="relative shrink-0">
               <Image src="/brand/logo.png" alt="" width={40} height={40} className="h-10 w-10" />
               <EstrelaLogo />
               <SeloAniversarioLogo />

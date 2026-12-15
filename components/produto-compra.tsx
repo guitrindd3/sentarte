@@ -27,6 +27,7 @@ import { EnfeiteAnoNovoNaFoto } from "@/components/ano-novo-praia";
 import { SeloBlackFriday } from "@/components/selo-black-friday";
 import { PortaoColecao, SeloColecao } from "@/components/colecao-compra";
 import type { Modelo } from "@/lib/content-schema";
+import { FitaTema } from "@/components/temas-datas";
 
 // Top of the product page /cadeira/<slug>: big photo gallery (tap to zoom),
 // the same choices as the catalog card, and the shipping quote by CEP before
@@ -169,6 +170,7 @@ export function ProdutoCompra({
               {bf && e.temPreco ? <LogoBlackFriday className="z-10 w-[34%]" /> : null}
               {e.temPreco && !bf ? <EnfeiteNatalNaFoto /> : null}
               {e.temPreco && !bf ? <FitaAnoNovo /> : null}
+              {e.temPreco && !bf ? <FitaTema /> : null}
               {e.temPreco && !bf ? <EnfeiteAnoNovoNaFoto /> : null}
               <button
                 type="button"

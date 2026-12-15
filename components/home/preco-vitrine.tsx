@@ -5,6 +5,8 @@ import { precoBlackFriday, useBlackFriday } from "@/lib/use-black-friday";
 import { LogoBlackFriday } from "@/components/logo-black-friday";
 import { EtiquetaCupomNatal, LacoNatal, PrecoNatal, useNatal } from "@/components/natal";
 import { FitaAnoNovo } from "@/components/ano-novo";
+import { EtiquetaCupomAniversario } from "@/components/aniversario-site";
+import { FitaTema } from "@/components/temas-datas";
 
 /** Price block on the homepage "Novidades" cards — struck old price while Black Friday is on. */
 export function PrecoVitrine({ preco, grande = false }: { preco: number; grande?: boolean }) {
@@ -43,6 +45,7 @@ export function EnfeitesDaFoto({ grande = false }: { grande?: boolean }) {
     <>
       <LacoNatal />
       <FitaAnoNovo />
+      <FitaTema />
     </>
   );
 }
@@ -63,5 +66,6 @@ export function ChamadaOferta() {
     );
   }
   if (natal) return <EtiquetaCupomNatal />;
-  return null; // New Year: full-width band below the header (FaixaNovidadesAnoNovo)
+  // New Year: full-width band below the header (FaixaNovidadesAnoNovo); birthday: its coupon tag (renders nothing otherwise)
+  return <EtiquetaCupomAniversario />;
 }

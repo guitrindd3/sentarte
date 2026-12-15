@@ -27,6 +27,7 @@ import {
   rotuloTipoDoItem,
 } from "@/lib/offer";
 import { whatsappUrl } from "@/lib/urls";
+import { AniversarioNoCarrinho } from "@/components/aniversario-site";
 
 /** A chair the cart can suggest ("Combina com o seu pedido"), from lib/produtos.ts. */
 export type Sugestao = {
@@ -173,6 +174,7 @@ export function CartDrawer({
           </button>
         </div>
         <NatalNoCarrinho />
+        <AniversarioNoCarrinho />
 
         {naEntrega ? (
           <div className="min-h-0 flex-1">

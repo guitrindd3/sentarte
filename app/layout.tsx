@@ -24,6 +24,7 @@ import { formatBRL, TIPOS_CADEIRA } from "@/lib/offer";
 import { instagramUrl } from "@/lib/urls";
 import { produtosDaLoja } from "@/lib/produtos";
 import "./globals.css";
+import { FinalDeAniversario } from "@/components/aniversario-site";
 
 const display = Bodoni_Moda({
   variable: "--font-display",
@@ -125,6 +126,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <ForaDoAdmin>
             <FinalDeNatal />
             <FinalDeAnoNovo />
+            <FinalDeAniversario />
             <SiteFooter />
           </ForaDoAdmin>
           <CartDrawer

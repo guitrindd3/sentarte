@@ -16,6 +16,7 @@ import { CODIGO_NATAL, naEpocaDeNatal, PERCENTUAL_NATAL, precoNatal } from "@/li
 import { formatBRL } from "@/lib/offer";
 import { EVENTO_CUPOM } from "@/lib/use-cupons";
 import { CATEGORIA_VALE, nomeDoVale, VALORES_VALE } from "@/lib/vale";
+import { PrecoAniversario } from "@/components/aniversario-site";
 
 const PREVIA = "sentarte-natal-previa";
 
@@ -496,7 +497,8 @@ export function LacoNatal() {
 
 /** "R$ 404,91 no Natal, com o cupom NATALNASENTARTE10" under a chair price. */
 export function PrecoNatal({ preco, className = "" }: { preco: number; className?: string }) {
-  if (!useNatal()) return null;
+  // outside Christmas: the birthday coupon line in October (renders nothing otherwise)
+  if (!useNatal()) return <PrecoAniversario preco={preco} className={className} />;
   return (
     <span className={`block text-xs font-semibold leading-snug text-[#b8322b] ${className}`}>
       {formatBRL(precoNatal(preco))} no Natal <span className="font-normal text-ink-soft">com o cupom</span>{" "}

@@ -4,6 +4,7 @@ import { ModeloCard } from "@/components/modelo-card";
 import type { Categoria, Modelo } from "@/lib/content-schema";
 import { modelosDoGrupo } from "@/lib/grupos";
 import { getTeamPairs } from "@/lib/team-models";
+import { VaralAniversario } from "@/components/aniversario-site";
 
 // Homepage showcase of every chair on the site — teams, boho patterns and
 // desenhos (user 2026-10-02: "todas as cadeiras do site, não só a de time").
@@ -61,6 +62,7 @@ export function TeamShowcase({
     <section className="relative border-t border-line py-12 md:py-16">
       {/* December: warm fairy lights edge to edge along the top */}
       <LuzesTitulo />
+      <VaralAniversario />
       {/* Title and text spread across the column (user 2026-11-12: "mais distribuído"):
           side by side from md, stacked on phones. */}
       <div className="px-6 md:px-[2cm]">
