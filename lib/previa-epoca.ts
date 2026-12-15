@@ -7,6 +7,10 @@
 export function emPreviaDeEpoca() {
   try {
     const q = new URLSearchParams(window.location.search);
+    // commemorative-date looks (components/temas-datas.tsx): ?tema=<id>
+    const tema = q.get("tema");
+    if (tema && tema !== "0") return true;
+    if (tema !== "0" && sessionStorage.getItem("sentarte-tema-previa")) return true;
     for (const [param, chave] of [
       ["natal", "sentarte-natal-previa"],
       ["anonovo", "sentarte-anonovo-previa"],

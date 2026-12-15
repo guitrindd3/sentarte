@@ -5,6 +5,7 @@ import { naBlackFriday } from "@/lib/black-friday";
 import { emPreviaDeEpoca } from "@/lib/previa-epoca";
 import { FaixaDeNatal, useNatal } from "@/components/natal";
 import { FaixaDeAnoNovo, useAnoNovo } from "@/components/ano-novo";
+import { FaixaDoTema, useTema } from "@/components/temas-datas";
 
 // Top strip (2026-10-20: a yearly calendar, lib/faixas-calendario.ts). Only
 // one shows at a time: the one whose window (inicio..ate, YYYY-MM-DD,
@@ -24,6 +25,7 @@ export function FaixaNatal({
 }) {
   const natal = useNatal();
   const anoNovo = useAnoNovo();
+  const tema = useTema();
   const [hoje, setHoje] = useState(hojeServidor);
   const [agora, setAgora] = useState<number | null>(null);
   useEffect(() => {
@@ -57,6 +59,8 @@ export function FaixaNatal({
   if (natal) return <FaixaDeNatal calendario={atual?.conteudo} />;
   // 26 December – 15 January (components/ano-novo.tsx): countdown to midnight, then the wish — never alternates
   if (anoNovo) return <FaixaDeAnoNovo ano={anoNovo} />;
+  // Commemorative-date looks (components/temas-datas.tsx): themed strip, the calendar text inside when it is on
+  if (tema) return <FaixaDoTema calendario={atual?.conteudo} />;
   if (!atual) return null;
   return (
     <div className="relative z-50 bg-espresso px-4 py-2 text-center text-xs text-canvas sm:text-sm [&_a]:inline-block [&_a]:py-1 [&_a]:font-medium [&_a]:!text-canvas [&_a]:underline [&_a]:underline-offset-2">

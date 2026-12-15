@@ -147,7 +147,7 @@ export async function buscarCupom(codigo: string): Promise<{ cupom?: CupomPublic
   // SentArte's birthday coupon (lib/aniversario-sentarte.ts): virtual, 15–31 October only
   if (cod === CODIGO_ANIVERSARIO) {
     if (naEpocaDeAniversario(diaBR())) return { cupom: cupomAniversario() };
-    return { erro: "O cupom de aniversário vale de 15 a 31 de outubro." };
+    return { erro: "O cupom de aniversário vale de 1º a 31 de outubro." };
   }
   if (cod === CODIGO_BLACK_FRIDAY) {
     const bf = await cupomBlackFridayDeHoje();

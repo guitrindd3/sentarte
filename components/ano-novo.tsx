@@ -27,6 +27,9 @@ function anoNovoAgora() {
   try {
     const busca = new URLSearchParams(window.location.search);
     const q = busca.get("anonovo");
+    // a commemorative-date preview (?tema=<id>, components/temas-datas.tsx) turns this season off in the tab
+    const tema = busca.get("tema");
+    if (busca.get("anonovo") !== "1" && ((tema && tema !== "0") || (tema !== "0" && sessionStorage.getItem("sentarte-tema-previa")))) return 0;
     if (q === "1") {
       sessionStorage.setItem(PREVIA, "1");
       sessionStorage.removeItem("sentarte-natal-previa"); // one season preview per tab

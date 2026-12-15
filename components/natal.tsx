@@ -23,6 +23,9 @@ function natalAgora() {
   try {
     const busca = new URLSearchParams(window.location.search);
     const q = busca.get("natal");
+    // a commemorative-date preview (?tema=<id>, components/temas-datas.tsx) turns this season off in the tab
+    const tema = busca.get("tema");
+    if (busca.get("natal") !== "1" && ((tema && tema !== "0") || (tema !== "0" && sessionStorage.getItem("sentarte-tema-previa")))) return false;
     // Only one season preview per tab (user 2026-11-23: opened ?natal=1, then
     // ?anonovo=1 in the same tab and Christmas, which wins, stayed on).
     if (q === "1") {

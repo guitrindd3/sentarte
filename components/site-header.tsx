@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { EstrelaLogo } from "@/components/natal";
 import { AnoNoLogo } from "@/components/ano-novo";
+import { SeloAniversarioLogo } from "@/components/temas-datas";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CartIcon, CloseIcon, CoracaoIcon, LockIcon, MenuIcon, SearchIcon, WhatsAppIcon } from "@/components/icons";
@@ -57,6 +58,7 @@ export function SiteHeader({ siteName, whatsappNumero }: { siteName: string; wha
             <span className="relative">
               <Image src="/brand/logo.png" alt="" width={40} height={40} className="h-10 w-10" />
               <EstrelaLogo />
+              <SeloAniversarioLogo />
             </span>
             <span className="relative font-serif text-2xl font-medium tracking-tight text-ink">
               {siteName}

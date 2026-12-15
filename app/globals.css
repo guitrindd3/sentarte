@@ -386,3 +386,41 @@ html.anonovo-praia .natal-cabecalho { border-bottom-color: #0d1a30; }
 .bg-instagram {
   background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%);
 }
+
+/* Commemorative-date looks (components/temas-datas.tsx, user 2026-12-15) */
+.tema-faixa-trama { background-image: repeating-linear-gradient(45deg, rgba(230, 184, 74, 0.16) 0 5px, transparent 5px 10px) !important; background-color: #2a1140; }
+.tema-faixa-costura { outline: 1px dashed rgba(232, 199, 122, 0.55); outline-offset: -5px; letter-spacing: 0.01em; }
+.tema-faixa-baloes::before, .tema-faixa-baloes::after { content: ""; position: absolute; top: 0; bottom: 0; width: 18%; pointer-events: none; opacity: 0.9;
+  background: radial-gradient(ellipse 5px 6.5px at 12px 45%, #ff5a5f 98%, transparent), radial-gradient(ellipse 5px 6.5px at 34px 60%, #ffd23f 98%, transparent), radial-gradient(ellipse 5px 6.5px at 56px 40%, #3bb3ff 98%, transparent), radial-gradient(ellipse 5px 6.5px at 78px 58%, #5ad17a 98%, transparent), radial-gradient(ellipse 5px 6.5px at 100px 42%, #b05cff 98%, transparent); }
+.tema-faixa-baloes::before { left: 4px; }
+.tema-faixa-baloes::after { right: 4px; transform: scaleX(-1); }
+@media (max-width: 639px) { .tema-faixa-baloes::before, .tema-faixa-baloes::after { display: none; } }
+
+.tema-fita { position: absolute; left: -36px; top: 18px; width: 140px; transform: rotate(-45deg); text-align: center; font-size: 10px; font-weight: 600; line-height: 18px; letter-spacing: 0.06em; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25); }
+@media (min-width: 768px) { .tema-fita { left: -40px; top: 22px; width: 160px; font-size: 11px; line-height: 20px; } }
+.tema-fita-carnaval { background: #2a1140; color: #e6b84a; }
+.tema-fita-maes { background: #a8325e; color: #fff; }
+.tema-fita-namorados { background: #5c0f1d; color: #ffe9ea; }
+.tema-fita-pais { background: #1f3b5c; color: #f3f7fb; }
+.tema-fita-criancas { background: #e07a1f; color: #fff; }
+.tema-fita-couro { background: linear-gradient(160deg, #9a6342, #6b4126); color: #f4e3c3; outline: 1px dashed rgba(244, 227, 195, 0.7); outline-offset: -3px; }
+
+.tema-couro { position: relative; display: grid; padding: 14px 26px 14px 44px; border-radius: 10px; color: #f4e3c3; background: linear-gradient(160deg, #9a6342, #7a4a2c 55%, #6b4126); box-shadow: 0 6px 16px rgba(36, 28, 20, 0.25); transition: transform 0.2s; }
+.tema-couro:hover { transform: translateY(-2px) rotate(-0.5deg); }
+.tema-couro::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(244, 227, 195, 0.75); border-radius: 7px; pointer-events: none; }
+.tema-couro::after { content: ""; position: absolute; left: 16px; top: 50%; width: 13px; height: 13px; margin-top: -6.5px; border-radius: 50%; background: #f4ead8; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4); }
+.tema-couro b { font-family: var(--font-display), serif; font-size: 34px; line-height: 1; }
+.tema-couro span { font-size: 13px; margin-top: 4px; }
+.tema-couro code { margin-top: 6px; font: 700 15px ui-monospace, "Courier New", monospace; letter-spacing: 0.14em; color: #fff6e6; }
+
+.tema-anim { position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 42% 22% at 50% 16%, rgba(0, 0, 0, 0.12), #000 100%); mask-image: radial-gradient(ellipse 42% 22% at 50% 16%, rgba(0, 0, 0, 0.12), #000 100%); }
+.tema-anim i { position: absolute; display: block; left: var(--x); top: var(--y); width: max(9px, calc(var(--s) * 0.95vw)); height: max(9px, calc(var(--s) * 0.95vw)); opacity: 0; animation-duration: var(--d); animation-delay: var(--t); animation-timing-function: linear; animation-iteration-count: infinite; }
+.tema-anim i svg { display: block; width: 100%; height: 100%; }
+@keyframes tema-cair { 0% { top: -8%; opacity: 0; transform: translateX(0) rotate(0); } 12% { opacity: var(--o); } 50% { transform: translateX(22px) rotate(180deg); } 88% { opacity: var(--o); } 100% { top: 104%; opacity: 0; transform: translateX(-10px) rotate(360deg); } }
+@keyframes tema-subir { 0% { top: 104%; opacity: 0; transform: translateX(0); } 12% { opacity: var(--o); } 50% { transform: translateX(16px); } 88% { opacity: var(--o); } 100% { top: -12%; opacity: 0; transform: translateX(-10px); } }
+@keyframes tema-piscar { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0); } 50% { opacity: var(--o); transform: scale(1) rotate(45deg); } }
+@keyframes tema-voar { 0% { left: -10%; opacity: 0; transform: translateY(0); } 10% { opacity: var(--o); } 50% { transform: translateY(-14px); } 90% { opacity: var(--o); } 100% { left: 106%; opacity: 0; transform: translateY(0); } }
+.tema-pisca { animation: tema-lantejoula 2.4s ease-in-out infinite; }
+@keyframes tema-lantejoula { 50% { opacity: 0.1; } }
+@media (prefers-reduced-motion: reduce) { .tema-anim { display: none; } .tema-pisca { animation: none; } .tema-couro { transition: none; } }

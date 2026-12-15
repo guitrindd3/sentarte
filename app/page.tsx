@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import { OfferStrip } from "@/components/offer-strip";
 import { PraiaDeNatal, PresenteDeNatal } from "@/components/natal";
 import { BrindeDeAnoNovo, RodapeDeAnoNovo } from "@/components/ano-novo";
+import { VitrineDoTema } from "@/components/temas-datas";
 import { textoSimples } from "@/components/texto-rico";
 import { getContent } from "@/lib/content-store";
 import { textosDaPagina } from "@/lib/textos-paginas";
@@ -35,6 +36,7 @@ export default async function Home() {
   return (
     <>
       <Carousel hero={content.hero} whatsappNumero={zap} fotos={t.fotos("carrossel")} />
+      <VitrineDoTema />
       <ColecaoDestaque />
       <OfferStrip />
       <CategoryBento categorias={content.categorias} titulo={t.linha("escolhaTitulo")} />
