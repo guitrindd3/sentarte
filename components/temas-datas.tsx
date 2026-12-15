@@ -272,9 +272,7 @@ const M = {
   lantejoula: (c: string) => <svg viewBox="-10 -10 20 20"><circle r="9" fill={c} stroke="#ffffff88" strokeWidth="1" /><circle cx="-3" cy="-3.2" r="2.6" fill="#fff" opacity=".55" /></svg>,
   gaivotaVoando: (c: string) => (
     <svg viewBox="0 0 40 40" className="tema-asa">
-      <path d="M2 21 Q10 11 18 18 L20 21 L22 18 Q30 11 38 21 Q30 16 22 22 L20 24 L18 22 Q10 16 2 21Z" fill={c} stroke="#3d4b5f" strokeWidth="0.9" strokeLinejoin="round" />
-      <path d="M2 21 Q4 18 6 17 M38 21 Q36 18 34 17" stroke="#2b3644" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-      <circle cx="20" cy="21.5" r="1.4" fill="#e8a33a" />
+      <path d="M3 22 Q11 12 20 21 Q29 12 37 22" stroke={c} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
   gaivota: (c: string) => <svg viewBox="0 0 30 12"><path d="M1 8 Q 8 0 15 7 Q 22 0 29 8" stroke={c} strokeWidth="2" fill="none" strokeLinecap="round" /></svg>,
