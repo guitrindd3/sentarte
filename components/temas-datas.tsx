@@ -270,6 +270,13 @@ const M = {
   balao: (c: string) => <svg viewBox="-12 -14 24 40"><ellipse rx="10" ry="12.5" fill={c} /><ellipse cx="-3.5" cy="-5" rx="2.4" ry="4" fill="#fff" opacity=".4" /><path d="M0 12.5 q -2 6 1 12" stroke="#fff" strokeWidth=".8" fill="none" opacity=".8" /></svg>,
   petala: (c: string) => <svg viewBox="-10 -10 20 20"><path d="M0 -9 C7 -7 9 2 0 9 C-9 2 -7 -7 0 -9Z" fill={c} /><path d="M0 -6 C2 -2 2 2 0 6" stroke="#ffffff66" strokeWidth="1" fill="none" /></svg>,
   lantejoula: (c: string) => <svg viewBox="-10 -10 20 20"><circle r="9" fill={c} stroke="#ffffff88" strokeWidth="1" /><circle cx="-3" cy="-3.2" r="2.6" fill="#fff" opacity=".55" /></svg>,
+  gaivotaVoando: (c: string) => (
+    <svg viewBox="0 0 40 40" className="tema-asa">
+      <path d="M2 21 Q10 11 18 18 L20 21 L22 18 Q30 11 38 21 Q30 16 22 22 L20 24 L18 22 Q10 16 2 21Z" fill={c} stroke="#3d4b5f" strokeWidth="0.9" strokeLinejoin="round" />
+      <path d="M2 21 Q4 18 6 17 M38 21 Q36 18 34 17" stroke="#2b3644" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+      <circle cx="20" cy="21.5" r="1.4" fill="#e8a33a" />
+    </svg>
+  ),
   gaivota: (c: string) => <svg viewBox="0 0 30 12"><path d="M1 8 Q 8 0 15 7 Q 22 0 29 8" stroke={c} strokeWidth="2" fill="none" strokeLinecap="round" /></svg>,
 };
 
@@ -281,7 +288,7 @@ const ANIM: Record<TemaId, Anim[]> = {
   ],
   maes: [{ tipo: "cair", motivo: M.petala, cores: ["#f48fb1", "#e05a86", "#ffd1df", "#ffffff"], n: 20, tam: [0.8, 1.4], dur: [10, 15], op: 0.9 }],
   namorados: [{ tipo: "subir", motivo: M.coracao, cores: ["#ff8a8a", "#ffd6d6", "#d9404b"], n: 10, tam: [1, 1.7], dur: [10, 15], op: 0.7 }],
-  pais: [{ tipo: "voar", motivo: M.gaivota, cores: ["#ffffff", "#f3f7fb"], n: 4, tam: [2.4, 3.6], dur: [16, 24], op: 0.7, faixaY: [30, 50] }],
+  pais: [{ tipo: "voar", motivo: M.gaivotaVoando, cores: ["#ffffff", "#f3f7fb", "#e9eef4"], n: 10, tam: [3.6, 6.4], dur: [13, 22], op: 0.95, faixaY: [4, 52] }],
   criancas: [{ tipo: "subir", motivo: M.balao, cores: ["#ff5a5f", "#ffd23f", "#3bb3ff", "#5ad17a", "#b05cff"], n: 8, tam: [1.5, 2.3], dur: [12, 18], op: 0.85 }],
   aniversario: [
     { tipo: "cair", motivo: M.confete, cores: ["#e8c77a", "#c9973f", "#f4ead8", "#c1622f"], n: 14, tam: [0.6, 1], dur: [9, 14], op: 0.75 },
