@@ -11,6 +11,7 @@ import { useFavoritos } from "@/lib/favoritos";
 import { useCart } from "@/lib/cart-context";
 import { NAV_LINKS } from "@/lib/nav";
 import { whatsappUrl } from "@/lib/urls";
+import { MascaraNoLogo } from "@/components/aniversario-site";
 
 export function SiteHeader({ siteName, whatsappNumero }: { siteName: string; whatsappNumero: string }) {
   const [open, setOpen] = useState(false);
@@ -59,6 +60,7 @@ export function SiteHeader({ siteName, whatsappNumero }: { siteName: string; wha
               <Image src="/brand/logo.png" alt="" width={40} height={40} className="h-10 w-10" />
               <EstrelaLogo />
               <SeloAniversarioLogo />
+              <MascaraNoLogo />
             </span>
             <span className="relative font-serif text-2xl font-medium tracking-tight text-ink">
               {siteName}

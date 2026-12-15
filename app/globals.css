@@ -435,3 +435,12 @@ html.anonovo-praia .natal-cabecalho { border-bottom-color: #0d1a30; }
 @keyframes carn-lant { 0% { transform: translateY(0) rotateY(0) rotateZ(0); opacity: 0; } 8% { opacity: 1; } 100% { transform: translateY(105vh) rotateY(1080deg) rotateZ(200deg); opacity: 0.2; } }
 .carn-paete { background-color: #2a1140; background-image: radial-gradient(circle, #e6b84a22 1.6px, transparent 2px), radial-gradient(circle, #d6337f22 1.6px, transparent 2px); background-size: 14px 14px, 14px 14px; background-position: 0 0, 7px 7px; }
 @media (prefers-reduced-motion: reduce) { .carn-brilha, .carn-pluma { animation: none !important; } .carn-lant { display: none; } }
+
+/* Carnaval top strip: running phrases between sequins (temas-datas.tsx FaixaCarnaval) + mask on the logo */
+.carn-faixa { background: linear-gradient(90deg, #2a1140, #5b1a5e 50%, #2a1140); }
+.carn-trilho { animation: carn-corre 42s linear infinite; will-change: transform; }
+.carn-faixa:hover .carn-trilho { animation-play-state: paused; }
+@keyframes carn-corre { to { transform: translateX(-50%); } }
+.carn-logo { transform-origin: 70% 60%; animation: carn-logo 3.4s ease-in-out infinite alternate; }
+@keyframes carn-logo { from { transform: rotate(-12deg); } to { transform: rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .carn-trilho, .carn-logo { animation: none !important; } }

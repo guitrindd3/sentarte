@@ -116,6 +116,7 @@ export function FaixaDoTema({ calendario }: { calendario?: ReactNode }) {
   // the calendar strip only matches when the look is on by its own date (not in a ?tema= preview)
   const noDia = temaDoDia(hojeBR())?.id === t.id;
   const texto = t.id !== "aniversario" && calendario && noDia ? calendario : e.texto(t);
+  if (t.id === "carnaval") return <FaixaCarnaval ano={t.dia.slice(0, 4)} prazo={calendario && noDia ? calendario : null} />;
   return (
     <div
       className={`tema-faixa relative z-50 px-4 py-2 text-center text-xs font-medium sm:text-sm [&_a]:inline-block [&_a]:py-1 [&_a]:font-semibold [&_a]:!text-current [&_a]:underline [&_a]:underline-offset-2 ${e.classe ?? ""}`}
@@ -127,6 +128,39 @@ export function FaixaDoTema({ calendario }: { calendario?: ReactNode }) {
           Usar o cupom
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Carnaval top strip (user 2026-12-15 picked sketch B "Mensagens correndo"): the phrases run slowly
+ * right to left, separated by twinkling sequins, like a bloco sign; hover pauses it. The list is
+ * rendered twice so translateX(-50%) loops seamlessly. On the real dates the calendar's "peça até"
+ * text joins the phrases.
+ */
+function FaixaCarnaval({ ano, prazo }: { ano: string; prazo: ReactNode }) {
+  const cores = ["#e6b84a", "#d6337f", "#1fa6a0", "#f08a24", "#fff3c4", "#8e4bd6"];
+  const frases: ReactNode[] = [
+    `Carnaval ${ano}`,
+    "Cadeiras leves, que dobram e vão no ombro",
+    "Do bloco para a areia",
+    "Trançadas à mão no ateliê",
+    "Seu nome trançado na cadeira",
+    prazo ?? "Peça com antecedência para chegar antes da folia",
+  ];
+  const volta = (k: number) =>
+    frases.map((f, i) => (
+      <span key={`${k}-${i}`} className="flex items-center" aria-hidden={k === 1 || undefined}>
+        <span className="whitespace-nowrap px-4 sm:px-5">{f}</span>
+        <i className="carn-brilha inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: cores[i % cores.length], boxShadow: `0 0 6px ${cores[i % cores.length]}` }} />
+      </span>
+    ));
+  return (
+    <div className="carn-faixa relative z-50 overflow-hidden py-2 text-xs font-semibold text-[#fff3c4] sm:text-sm [&_a]:font-semibold [&_a]:!text-[#e6b84a] [&_a]:underline [&_a]:underline-offset-2">
+      <div className="carn-trilho flex w-max">
+        {volta(0)}
+        {volta(1)}
+      </div>
     </div>
   );
 }

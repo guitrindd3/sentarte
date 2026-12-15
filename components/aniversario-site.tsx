@@ -259,6 +259,16 @@ function MascaraDesenho() {
   );
 }
 
+/** Costume mask hanging off the header logo during Carnaval (where the birthday puts "1 ano"). */
+export function MascaraNoLogo() {
+  if (useVisual()?.id !== "carnaval") return null;
+  return (
+    <span aria-hidden className="carn-logo pointer-events-none absolute -left-3.5 -top-3.5 block w-11">
+      <MascaraFantasia className="w-full drop-shadow-[0_2px_2px_rgba(42,17,64,0.3)]" />
+    </span>
+  );
+}
+
 /** The costume mask on a purple sequin disc (Carnaval version of the "1" seal). */
 function SeloMascara({ className = "" }: { className?: string }) {
   return (
