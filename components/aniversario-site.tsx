@@ -18,6 +18,9 @@
 // Dia das Mães = sketch A "Laço de presente" (user 2026-12-15): a pink satin ribbon draped across
 // sections with bows at the hooks, falling rose petals, a "Para a mãe" gift tag on the cards and a
 // satin-pink "Feliz Dia das Mães" final band with a big white bow. No coupon.
+// Dia dos Namorados = sketch A "Corações em par" (user 2026-12-15): woven hearts hanging two by two
+// on the gold-stitched thread, pairs of hearts rising, "Leve o par" on the cards, a wine final band
+// "Uma para você, outra para mim" with two chairs side by side. No coupon.
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -34,6 +37,9 @@ const OURO = "#c9973f",
   ESPRESSO = "#241c14",
   COURO = "#8a5636";
 
+const VERMELHO = "#d62839",
+  VERMELHO_CLARO = "#f7a1a8";
+
 const ROSA = "#d6336c",
   ROSA_ESCURO = "#a8325e",
   ROSA_CLARO = "#f7b6c8";
@@ -46,7 +52,7 @@ const ROXO = "#2a1140",
   CREME = "#fff3c4";
 
 type Visual = {
-  id: "aniversario" | "carnaval" | "maes";
+  id: "aniversario" | "carnaval" | "maes" | "namorados";
   dia: string;
   laco?: [string, string];
   anos: number;
@@ -63,6 +69,8 @@ function useVisual(): Visual | null {
     return { id: "aniversario", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [COURO, OURO_CLARO], tramas: [[OURO, "#a87a2a"], [TERRACOTA, "#96491f"], [AREIA, "#e3d3b4"]], confete: [OURO, OURO_CLARO, TERRACOTA, AREIA, COURO] };
   if (t?.id === "carnaval")
     return { id: "carnaval", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [ROXO, DOURADO], tramas: [[MAGENTA, "#a8215f"], [TURQUESA, "#137a76"], [DOURADO, "#b88a24"], [LARANJA, "#c2661a"]], confete: [DOURADO, MAGENTA, TURQUESA, LARANJA, CREME, "#8e4bd6"] };
+  if (t?.id === "namorados")
+    return { id: "namorados", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [COURO, OURO_CLARO], tramas: [], confete: [VERMELHO, VERMELHO_CLARO, "#ffd6dc", "#ffffff", "#9e1b2a"] };
   if (t?.id === "maes")
     return { id: "maes", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [ROSA_ESCURO, ROSA_CLARO], tramas: [], confete: [ROSA, ROSA_ESCURO, ROSA_CLARO, "#ffffff", "#c2185b"] };
   return null;
@@ -87,6 +95,50 @@ export function Laco({ className = "", cor, escuro }: { className?: string; cor?
   return (
     <svg viewBox="-26 -14 52 40" aria-hidden className={`overflow-visible ${className}`} preserveAspectRatio="xMidYMid meet">
       <LacoDesenho cor={cor} escuro={escuro} />
+    </svg>
+  );
+}
+
+const CORACAO = "M0 -4 C -3 -10 -13 -8 -12.5 0 C -12 7 -3 11 0 15 C 3 11 12 7 12.5 0 C 13 -8 3 -10 0 -4Z";
+
+/** Two woven hearts leaning on each other (Dia dos Namorados). viewBox -20 -12 40 30. */
+function ParDesenho() {
+  const id = useId().replace(/:/g, "");
+  return (
+    <g>
+      <defs>
+        <Trama id={`${id}a`} a={VERMELHO} b="#9e1b2a" />
+        <Trama id={`${id}b`} a={VERMELHO_CLARO} b="#d9707a" />
+      </defs>
+      <path d={CORACAO} fill={`url(#${id}a)`} stroke="#ffffff66" strokeWidth={0.8} transform="translate(-6 0) rotate(-12)" />
+      <path d={CORACAO} fill={`url(#${id}b)`} stroke="#ffffff66" strokeWidth={0.8} transform="translate(7 3) rotate(12)" />
+    </g>
+  );
+}
+
+export function ParDeCoracoes({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="-20 -12 40 30" aria-hidden className={`overflow-visible ${className}`} preserveAspectRatio="xMidYMid meet">
+      <ParDesenho />
+    </svg>
+  );
+}
+
+/** Two beach chairs side by side with a heart above (Valentine's final band). */
+function DuasCadeiras({ className = "", cor = "#ffd6dc" }: { className?: string; cor?: string }) {
+  const cadeira = (x: number) => (
+    <g transform={`translate(${x} 0)`} fill="none" stroke={cor} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M0 0 L9 0 L15 24 L6 24Z" fill={`${cor}33`} />
+      <path d="M3 8 L12 8 M4.5 14 L13.5 14 M6 20 L14 20" strokeWidth={1} />
+      <path d="M6 24 L30 22" />
+      <path d="M8 24 L2 36 M28 22 L34 36 M8 24 L32 34" />
+    </g>
+  );
+  return (
+    <svg viewBox="-4 -14 84 52" aria-hidden className={`overflow-visible ${className}`}>
+      {cadeira(0)}
+      {cadeira(40)}
+      <path d={CORACAO} fill={VERMELHO} transform="translate(38 -4) scale(0.55)" className="carn-brilha" />
     </svg>
   );
 }
@@ -179,7 +231,28 @@ function Varal({ v }: { v: Visual }) {
             <Trama key={i} id={`${id}-${i}`} a={a} b={b} />
           ))}
         </defs>
-        {v.id === "maes" ? (
+        {v.id === "namorados" ? (
+          <>
+            <path d={fio} fill="none" stroke={v.fio[0]} strokeWidth={1.4} />
+            <path d={fio} fill="none" stroke={v.fio[1]} strokeWidth={0.8} strokeDasharray="3 3" />
+            {Array.from({ length: Math.floor(w / (w > 700 ? 60 : 46)) }, (_, i) => {
+              const x = (i + 0.5) * (w > 700 ? 60 : 46);
+              const t = (x % passo) / passo;
+              if (t < 0.06 || t > 0.94) return null;
+              const queda = 6 + (i % 2) * 8;
+              return (
+                <g key={i} transform={`translate(${r1(x)} ${r1(yEm(x))})`}>
+                  <g className="natal-pend" style={{ transformOrigin: "0 0", animationDelay: `-${((i * 0.43) % 3.4).toFixed(2)}s` }}>
+                    <line y2={queda} stroke={v.fio[0]} strokeWidth={0.8} />
+                    <g transform={`translate(0 ${queda + 10}) scale(${w > 700 ? 0.8 : 0.65})`}>
+                      <ParDesenho />
+                    </g>
+                  </g>
+                </g>
+              );
+            })}
+          </>
+        ) : v.id === "maes" ? (
           <>
             <path d={fio} fill="none" stroke={v.fio[0]} strokeWidth={6} strokeLinecap="round" />
             <path d={fio} fill="none" stroke={v.fio[1]} strokeWidth={1.6} transform="translate(0 -1.3)" />
@@ -245,6 +318,7 @@ export function SeloMiniAniversario({ className = "" }: { className?: string }) 
 
 function Selo({ v, className = "" }: { v: Visual; className?: string }) {
   if (v.id === "maes") return <Laco className={className} />;
+  if (v.id === "namorados") return <ParDeCoracoes className={className} />;
   return v.id === "carnaval" ? <SeloMascara className={className} /> : <SeloMini anos={v.anos} className={className} />;
 }
 
@@ -313,6 +387,12 @@ function MascaraDesenho() {
 /** Costume mask hanging off the header logo during Carnaval (where the birthday puts "1 ano"). */
 export function MascaraNoLogo() {
   const v = useVisual();
+  if (v?.id === "namorados")
+    return (
+      <span aria-hidden className="tema-bate pointer-events-none absolute -bottom-2.5 -right-3.5 block w-7">
+        <ParDeCoracoes className="w-full drop-shadow-[0_1px_1px_rgba(92,15,29,0.3)]" />
+      </span>
+    );
   if (v?.id === "maes")
     return (
       <span aria-hidden className="carn-logo pointer-events-none absolute -left-3.5 -top-3 block w-8">
@@ -371,6 +451,20 @@ export function ConfeteAniversario() {
   const id = useId().replace(/:/g, "");
   const v = useVisual();
   if (!v) return null;
+  if (v.id === "namorados")
+    return (
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {Array.from({ length: 9 }, (_, k) => (
+          <span
+            key={k}
+            className="aniv-balao-sobe"
+            style={{ left: `${(k * 10.9 + 4) % 94}%`, animationDuration: `${15 + (k % 4) * 3}s`, animationDelay: `-${((k * 2.1) % 18).toFixed(1)}s` }}
+          >
+            <ParDeCoracoes className={`aniv-balao ${k % 3 === 0 ? "w-9" : k % 3 === 1 ? "w-7" : "w-6"}`} />
+          </span>
+        ))}
+      </div>
+    );
   if (v.id === "maes")
     return (
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -444,6 +538,13 @@ export function ConfeteAniversario() {
 export function SubtituloEscolhaAniversario() {
   const v = useVisual();
   if (!v) return null;
+  if (v.id === "namorados")
+    return (
+      <p className="mt-1 flex items-center gap-2 font-serif text-base italic text-[#b0202f]">
+        <ParDeCoracoes className="h-5 w-7 shrink-0" />
+        Uma para você, outra para quem você ama
+      </p>
+    );
   if (v.id === "maes")
     return (
       <p className="mt-1 flex items-center gap-2 font-serif text-base italic text-[#a8325e]">
@@ -473,6 +574,25 @@ export function EnfeiteAniversarioCartao({ i }: { i: number }) {
   if (!v) return null;
   const carnaval = v.id === "carnaval";
   const fio = 14 + (i % 2) * 12;
+  if (v.id === "namorados") {
+    const c = 8 + (i % 2) * 10;
+    return (
+      <svg aria-hidden viewBox={`-28 0 56 ${c + 52}`} className="pointer-events-none absolute -top-1 right-3 z-10 w-12 sm:right-4 sm:w-14">
+        <g className="natal-pend" style={{ transformOrigin: "0 0", animationDelay: `-${(i * 0.9).toFixed(1)}s` }}>
+          <line y2={c} stroke={COURO} strokeWidth={1} />
+          <g transform={`translate(0 ${c + 16}) scale(1.25)`}>
+            <ParDesenho />
+          </g>
+          <g transform={`translate(0 ${c + 34})`}>
+            <rect x={-22} y={0} width={44} height={14} rx={7} fill="#c0233a" />
+            <text y={10} textAnchor="middle" fontFamily="var(--font-body), sans-serif" fontWeight={700} fontSize={7.5} fill="#fff">
+              Leve o par
+            </text>
+          </g>
+        </g>
+      </svg>
+    );
+  }
   if (v.id === "maes") {
     const c = 6 + (i % 2) * 8;
     return (
@@ -542,6 +662,16 @@ export function EtiquetaCupomAniversario() {
   const v = useVisual();
   const [copiado, setCopiado] = useState(false);
   if (!v) return null;
+  if (v.id === "namorados")
+    return (
+      <div className="relative mt-4 inline-flex max-w-full items-center gap-3 border border-[#c0233a]/30 bg-[#fdf0f1] py-2.5 pl-3 pr-4 text-sm text-ink shadow-[3px_3px_0_0_rgba(214,40,57,0.2)]">
+        <ParDeCoracoes className="h-8 w-11 shrink-0" />
+        <span className="min-w-0">
+          <em className="block font-serif text-lg italic leading-tight text-[#b0202f]">Dia dos Namorados, {ddmm(v.dia)}</em>
+          <span className="text-ink-soft">Leve o par: uma para você, outra para quem você ama</span>
+        </span>
+      </div>
+    );
   if (v.id === "maes")
     return (
       <div className="relative mt-4 inline-flex max-w-full items-center gap-3 border border-[#a8325e]/30 bg-[#fdf0f4] py-2.5 pl-3 pr-4 text-sm text-ink shadow-[3px_3px_0_0_rgba(214,51,108,0.22)]">
@@ -593,6 +723,13 @@ export function EtiquetaCupomAniversario() {
 export function AniversarioNoCarrinho() {
   const v = useVisual();
   if (!v) return null;
+  if (v.id === "namorados")
+    return (
+      <p className="flex items-center gap-2 border-b border-line bg-[#fdf0f1] px-6 py-2 text-xs text-ink-soft">
+        <ParDeCoracoes className="h-5 w-7 shrink-0" />
+        <span>Dia dos Namorados, {ddmm(v.dia)}: leve o par, cada uma com um nome trançado.</span>
+      </p>
+    );
   if (v.id === "maes")
     return (
       <p className="flex items-center gap-2 border-b border-line bg-[#fdf0f4] px-6 py-2 text-xs text-ink-soft">
@@ -639,6 +776,31 @@ export function FinalDeAniversario() {
   const v = useVisual();
   const caminho = usePathname();
   if (!v || caminho?.startsWith("/admin")) return null;
+  if (v.id === "namorados")
+    return (
+      <section aria-label="Dia dos Namorados" className="relative overflow-hidden bg-[#6e1423] text-white">
+        <Varal v={{ ...v, fio: [OURO, OURO_CLARO] }} />
+        <ConfeteAniversario />
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 px-6 pb-10 pt-24 text-center md:flex-row md:justify-between md:pb-12 md:pt-28 md:text-left">
+          <div className="flex items-center gap-5">
+            <DuasCadeiras className="hidden h-20 w-32 shrink-0 md:block" />
+            <div>
+              <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
+                Uma para você, <em className="text-[#ffb3bd]">outra para mim</em>
+              </h2>
+              <p className="mt-2 max-w-[50ch] text-sm text-[#ffdfe3] md:text-base">
+                Duas cadeiras trançadas à mão, com os nomes de vocês, para o pôr do sol a dois.
+              </p>
+            </div>
+          </div>
+          {caminho === "/categoria/cadeiras" ? null : (
+            <Link href="/categoria/cadeiras" className="bg-[#ffb3bd] px-5 py-2.5 text-sm font-semibold text-[#6e1423] hover:bg-[#ffc6ce]">
+              Ver as cadeiras
+            </Link>
+          )}
+        </div>
+      </section>
+    );
   if (v.id === "maes")
     return (
       <section aria-label="Dia das Mães" className="maes-cetim relative overflow-hidden text-white">
