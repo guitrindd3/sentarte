@@ -20,7 +20,7 @@ import { redis, redisAtivo } from "./redis";
 // que de semana a semana manda um email com ofertas... de uma em uma cadeira
 // até fazer todas"; "tem que mudar toda vez... hoje uma de time, amanhã outra
 // boho"; "como estamos em natal... 2 a 3 dias da semana, dia sim dia não").
-// On the days in `semanal:config` (normally one weekday; from 1 to 25 December
+// On the days in `semanal:config` (`dias`, Mon/Wed/Fri; from 1 to 25 December
 // `diasNatal`, Mon/Wed/Fri), from 9h Brasília, ONE chair goes to the e-mail
 // list as a normal campaign (same queue, Gmail limit and unsubscribe link as
 // lib/campanhas.ts). Chairs take turns with the groups alternating (boho, a
@@ -28,7 +28,9 @@ import { redis, redisAtivo } from "./redis";
 // From 1 to 25 December the e-mail wears Christmas colours and offers
 // NATALNASENTARTE10; from 26 December to 15 January ("depois do de natal vc vai
 // lançar o de ano novo") night-blue and gold New Year colours and ANONOVO10.
-// Both festive windows use `diasNatal`.
+// Both festive windows use `diasNatal`. The rest of the year uses `dias`, also
+// Mon/Wed/Fri by default (user 2026-12-15: "depois do natal mantenha os mesmo dia sim
+// e dia não"); the old single `dia` is only a fallback for configs without `dias`.
 // Runs from the daily cron and site visits (lib/lembretes.ts
 // talvezRodarLembretes); a per-day Redis key makes it go once.
 
@@ -41,13 +43,15 @@ const K = {
 
 export type ConfigSemanal = {
   ligado: boolean;
-  /** 0 = domingo … 6 = sábado: the day outside Christmas. */
+  /** 0 = domingo … 6 = sábado: old single day, fallback when `dias` is empty. */
   dia: number;
+  /** Days the rest of the year (Mon/Wed/Fri by default). */
+  dias?: number[];
   /** Days in the festive windows, Christmas and New Year (1 Dec – 15 Jan; Mon/Wed/Fri by default). */
   diasNatal?: number[];
   cupom?: string;
 };
-const PADRAO: ConfigSemanal = { ligado: true, dia: 4, diasNatal: [1, 3, 5] };
+const PADRAO: ConfigSemanal = { ligado: true, dia: 1, dias: [1, 3, 5], diasNatal: [1, 3, 5] };
 export const DIAS_SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const HORA_MIN = 9;
 
@@ -71,7 +75,8 @@ const epocaDe = (hoje: string): Epoca => (naEpocaDeNatal(hoje) ? "natal" : naEpo
 
 /** The weekdays it sends on, on this date (Christmas and New Year have their own). */
 export function diasDeEnvio(cfg: ConfigSemanal, hoje = diaBR()) {
-  return epocaDe(hoje) && cfg.diasNatal?.length ? cfg.diasNatal : [cfg.dia];
+  if (epocaDe(hoje) && cfg.diasNatal?.length) return cfg.diasNatal;
+  return cfg.dias?.length ? cfg.dias : [cfg.dia];
 }
 
 /** "segunda, quarta e sexta" */

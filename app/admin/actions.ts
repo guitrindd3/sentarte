@@ -20,7 +20,7 @@ import { after } from "next/server";
 import { avisarEtapaAgora, exemploDeLembrete, reenviarEmailDaEtapa, salvarConfigLembretes } from "@/lib/lembretes";
 import { criarCampanha, emailDaCampanha, LIMITE_DIA, processarCampanhas } from "@/lib/campanhas";
 import { removerEmail, salvarConfigBoasVindas } from "@/lib/lista-email";
-import { DIAS_SEMANA, exemploSemanal, nomesDosDias, salvarConfigSemanal } from "@/lib/cadeira-semana";
+import { exemploSemanal, nomesDosDias, salvarConfigSemanal } from "@/lib/cadeira-semana";
 import { apagarColecao, idColecaoValido, lerColecao, listaDeEspera, listarColecoes, numerosDasColecoes, salvarColecao, type Colecao, type EstadoColecao } from "@/lib/colecoes";
 import { gerarPassaportes, gravarPassaporte, lerPassaporte, numeroBonito, salvarConfigPassaporte } from "@/lib/passaporte";
 import { CATEGORIA_COM_PRECO, formatBRL, TIPOS_CADEIRA, type TipoCadeira } from "@/lib/offer";
@@ -1354,17 +1354,18 @@ export async function removerAssinanteAction(email: string) {
 
 export async function salvarSemanalAction(_p: Resultado, formData: FormData) {
   return executar(async () => {
-    const dia = Math.floor(Number(formData.get("dia")));
-    if (!(dia >= 0 && dia <= 6)) throw new Aviso("Escolha o dia da semana.");
+    const dias = formData.getAll("dias").map(Number).filter((d) => d >= 0 && d <= 6);
+    if (!dias.length) throw new Aviso("Marque pelo menos um dia para o resto do ano.");
+    const dia = dias[0];
     const cupom = normalizarCodigo(String(formData.get("cupom") ?? "")) || undefined;
     if (cupom && !(await listarCupons()).some((c) => c.codigo === cupom && !c.vale)) throw new Aviso("Esse cupom não existe mais. Recarregue a página.");
     const diasNatal = formData.getAll("diasNatal").map(Number).filter((d) => d >= 0 && d <= 6);
     if (!diasNatal.length) throw new Aviso("Marque pelo menos um dia para o Natal.");
     const ligado = formData.get("ligado") === "on";
-    await salvarConfigSemanal({ ligado, dia, diasNatal, cupom });
+    await salvarConfigSemanal({ ligado, dia, dias, diasNatal, cupom });
     revalidatePath("/admin/campanhas");
     return ligado
-      ? `Ligado: toda ${DIAS_SEMANA[dia]} (no Natal: ${nomesDosDias(diasNatal)}), a partir das 9h.`
+      ? `Ligado: ${nomesDosDias(dias)} (no Natal e Ano Novo: ${nomesDosDias(diasNatal)}), a partir das 9h.`
       : "Desligado: nenhum e-mail da cadeira sai até você ligar de novo.";
   });
 }

@@ -189,16 +189,7 @@ export default async function Campanhas() {
               <strong className="font-semibold">Mandar a cadeira da vez sozinho.</strong> Sai do seu Gmail, para quem está na lista, com o link para sair da lista.
             </span>
           </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Dia da semana (o ano todo)">
-              <select name="dia" defaultValue={cfgSemanal.dia} className={inputClass}>
-                {DIAS_SEMANA.map((d, i) => (
-                  <option key={d} value={i}>
-                    {d[0].toUpperCase() + d.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </Field>
+          <div className="grid gap-4">
             <Field label="Oferta do e-mail" dica="Vazio: no Natal, o cupom de Natal; no Ano Novo, o ANONOVO10 (10%); no resto do ano, o desconto que já entra sozinho.">
               <select name="cupom" defaultValue={cfgSemanal.cupom ?? ""} className={inputClass}>
                 <option value="">Automático (cupom de Natal / de Ano Novo)</option>
@@ -215,6 +206,18 @@ export default async function Campanhas() {
               </select>
             </Field>
           </div>
+          <fieldset className="rounded-xl bg-canvas px-4 py-3 text-sm">
+            <legend className="sr-only">Dias no resto do ano</legend>
+            <p className="font-semibold text-ink">Dias no resto do ano (dia sim, dia não: segunda, quarta e sexta)</p>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                <label key={d} className="flex items-center gap-2">
+                  <input type="checkbox" name="dias" value={d} defaultChecked={(cfgSemanal.dias?.length ? cfgSemanal.dias : [cfgSemanal.dia]).includes(d)} className="h-4 w-4 accent-[var(--wood)]" />
+                  {DIAS_SEMANA[d][0].toUpperCase() + DIAS_SEMANA[d].slice(1)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <fieldset className="rounded-xl bg-canvas px-4 py-3 text-sm">
             <legend className="sr-only">Dias no Natal</legend>
             <p className="font-semibold text-ink">Dias no Natal e Ano Novo (1º de dezembro a 15 de janeiro)</p>
