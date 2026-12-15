@@ -417,3 +417,10 @@ html.anonovo-praia .natal-cabecalho { border-bottom-color: #0d1a30; }
 .tema-pisca { animation: tema-lantejoula 2.4s ease-in-out infinite; }
 @keyframes tema-lantejoula { 50% { opacity: 0.1; } }
 @media (prefers-reduced-motion: reduce) { .tema-anim { display: none; } .tema-pisca { animation: none; } }
+
+/* Birthday balloons (components/aniversario-site.tsx ConfeteAniversario) */
+.aniv-balao-sobe { position: absolute; top: 100%; height: 100%; opacity: 0.85; animation: aniv-balao-sobe 18s linear infinite; will-change: transform; }
+@keyframes aniv-balao-sobe { 0% { transform: translateY(0); opacity: 0; } 6% { opacity: 0.85; } 90% { opacity: 0.8; } 100% { transform: translateY(-120%); opacity: 0; } }
+.aniv-balao { display: block; overflow: visible; transform-origin: 50% 100%; animation: aniv-balao-balanca 3.2s ease-in-out infinite alternate; }
+@keyframes aniv-balao-balanca { from { transform: rotate(-7deg) translateX(-4px); } to { transform: rotate(7deg) translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .aniv-balao-sobe, .aniv-balao { animation: none !important; } .aniv-balao-sobe { display: none; } }

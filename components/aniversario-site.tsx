@@ -152,23 +152,41 @@ export function MeioDoDivisorAniversario({ senao }: { senao: ReactNode }) {
 const CONFETE = [OURO, OURO_CLARO, TERRACOTA, AREIA, COURO];
 
 /** Gold / terracotta confetti drifting down behind a section. Parent must be `relative`. */
+/** Small woven balloons rising slowly and swaying on a gold thread (user 2026-12-15 picked option B
+ * of the animation sketches, "pode ser menores"). Replaces the falling confetti; the name is kept
+ * so every spot that used it (Escolha a sua cadeira, inner page headers, final band) switches at once.
+ * Each balloon rides a column as tall as the section (top:100%, translateY -100%→) so it crosses any height. */
 export function ConfeteAniversario() {
+  const id = useId().replace(/:/g, "");
   if (!useAniversario()) return null;
+  const cores = [OURO, TERRACOTA, OURO_CLARO, COURO, AREIA];
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {Array.from({ length: 14 }, (_, k) => (
-        <span
-          key={k}
-          className="anonovo-confete-cai"
-          style={{
-            left: `${(k * 7.3 + 3) % 100}%`,
-            animationDelay: `-${((k * 1.4) % 10).toFixed(1)}s`,
-            animationDuration: `${9 + (k % 4) * 2}s`,
-            background: CONFETE[k % CONFETE.length],
-            borderRadius: k % 4 === 0 ? "50%" : "1px",
-          }}
-        />
-      ))}
+      {Array.from({ length: 10 }, (_, k) => {
+        const cor = cores[k % cores.length];
+        const w = 14 + (k % 3) * 4;
+        return (
+          <span
+            key={k}
+            className="aniv-balao-sobe"
+            style={{ left: `${(k * 9.7 + 4) % 96}%`, animationDuration: `${16 + (k % 4) * 3}s`, animationDelay: `-${((k * 2.3) % 20).toFixed(1)}s` }}
+          >
+            <svg viewBox="0 0 40 90" width={w} height={w * 2.25} className="aniv-balao" style={{ animationDelay: `-${k % 3}s` }}>
+              <defs>
+                <pattern id={`${id}t${k}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="6" height="6" fill={cor} />
+                  <path d="M0 0H6M0 3H6" stroke="#0002" strokeWidth="1.2" />
+                  <path d="M0 0V6" stroke="#fff3" strokeWidth="1" />
+                </pattern>
+              </defs>
+              <path d="M20 2C34 2 39 14 38 24C37 36 27 46 20 48C13 46 3 36 2 24C1 14 6 2 20 2Z" fill={`url(#${id}t${k})`} />
+              <ellipse cx="13" cy="15" rx="4" ry="7" fill="#fff4" transform="rotate(20 13 15)" />
+              <path d="M17 50h6l-3-3z" fill={cor} />
+              <path d="M20 50C14 60 26 70 18 88" fill="none" stroke={OURO} strokeWidth="1.4" />
+            </svg>
+          </span>
+        );
+      })}
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function SiteHeader({ siteName, whatsappNumero }: { siteName: string; wha
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3">
           <Link
             href="/"
-            className="flex items-center gap-3"
+            className="flex shrink-0 items-center gap-3"
             onClick={(e) => {
               setOpen(false);
               // Already on the homepage: the logo scrolls back to the top
@@ -66,7 +66,7 @@ export function SiteHeader({ siteName, whatsappNumero }: { siteName: string; wha
             </span>
           </Link>
 
-          {/* 8 links since Casamento (2026-10-23): nowrap + tighter at lg, where the WhatsApp button steps aside */}
+          {/* 8 links since Casamento (2026-10-23): nowrap + tighter at lg; the WhatsApp button steps aside from lg until 2xl (2026-12-15: with the logo no longer squeezed, at 1280-1440px the links ran into the name) */}
           <nav className="hidden items-center gap-4 lg:flex xl:gap-6">
             {NAV_LINKS.map((link) => (
               <Link
@@ -84,7 +84,7 @@ export function SiteHeader({ siteName, whatsappNumero }: { siteName: string; wha
               href={contactMsg}
               target="_blank"
               rel="noreferrer"
-              className="hidden items-center gap-2 border border-ink px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-canvas sm:inline-flex lg:hidden xl:inline-flex"
+              className="hidden items-center gap-2 border border-ink px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-canvas sm:inline-flex lg:hidden 2xl:inline-flex"
             >
               <WhatsAppIcon className="h-4 w-4" />
               WhatsApp
