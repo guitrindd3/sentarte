@@ -116,6 +116,14 @@ export function FaixaDoTema({ calendario }: { calendario?: ReactNode }) {
   // the calendar strip only matches when the look is on by its own date (not in a ?tema= preview)
   const noDia = temaDoDia(hojeBR())?.id === t.id;
   const texto = t.id !== "aniversario" && calendario && noDia ? calendario : e.texto(t);
+  if (t.id === "pais")
+    return (
+      <div className="pais-listras relative z-50 flex flex-wrap items-center justify-center gap-x-2 px-4 py-2 text-center text-xs font-semibold text-white sm:text-sm [&_a]:font-semibold [&_a]:!text-white [&_a]:underline [&_a]:underline-offset-2">
+        <AncoraFaixa />
+        <span>{calendario && noDia ? calendario : `Dia dos Pais, ${ddmm(t.dia)}: pai, meu porto seguro`}</span>
+        <AncoraFaixa />
+      </div>
+    );
   if (t.id === "namorados")
     return (
       <div className="relative z-50 flex flex-wrap items-center justify-center gap-x-2 bg-[#c0233a] px-4 py-2 text-center text-xs font-semibold text-white sm:text-sm [&_a]:font-semibold [&_a]:!text-white [&_a]:underline [&_a]:underline-offset-2">
@@ -160,6 +168,18 @@ export function FaixaDoTema({ calendario }: { calendario?: ReactNode }) {
  * rendered twice so translateX(-50%) loops seamlessly. On the real dates the calendar's "peça até"
  * text joins the phrases.
  */
+/** Small white anchor on each side of the Father's Day strip. */
+function AncoraFaixa() {
+  return (
+    <svg viewBox="-14 -15 28 32" aria-hidden className="h-4 w-4 shrink-0 overflow-visible">
+      <g fill="none" stroke="#ffffff" strokeWidth={2.6} strokeLinecap="round">
+        <circle cy={-11} r={3} />
+        <path d="M0 -8 V14 M-7 -3 H7 M-12 6 C-11 13 -5 15 0 14 C5 15 11 13 12 6" />
+      </g>
+    </svg>
+  );
+}
+
 /** Two light hearts beating on each side of the Valentine's strip. */
 function ParFaixa() {
   const c = "M0 -4 C -3 -10 -13 -8 -12.5 0 C -12 7 -3 11 0 15 C 3 11 12 7 12.5 0 C 13 -8 3 -10 0 -4Z";
@@ -229,7 +249,7 @@ export function FitaTema() {
   const caminho = usePathname();
   // homepage only, like the New Year ribbon — except the looks spread over the whole site
   // (birthday, Carnaval: components/aniversario-site.tsx), on every chair photo
-  if (!t || (caminho !== "/" && t.id !== "aniversario" && t.id !== "carnaval" && t.id !== "maes" && t.id !== "namorados")) return null;
+  if (!t || (caminho !== "/" && t.id !== "aniversario" && t.id !== "carnaval" && t.id !== "maes" && t.id !== "namorados" && t.id !== "pais")) return null;
   const f = ESTILOS[t.id].fita;
   return (
     <div className="anonovo-fita-area" aria-hidden>

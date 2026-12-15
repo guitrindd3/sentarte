@@ -21,6 +21,9 @@
 // Dia dos Namorados = sketch A "Corações em par" (user 2026-12-15): woven hearts hanging two by two
 // on the gold-stitched thread, pairs of hearts rising, "Leve o par" on the cards, a wine final band
 // "Uma para você, outra para mim" with two chairs side by side. No coupon.
+// Dia dos Pais = sketch B "Porto seguro" (user 2026-12-15): a thick rope garland with anchors, life
+// buoys and rope rings, seagulls flying across, "Pai, meu porto seguro" buoy on the cards, sailor-stripe
+// top strip, sea-blue final band with a gold anchor and waves. No coupon.
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -37,6 +40,8 @@ const OURO = "#c9973f",
   ESPRESSO = "#241c14",
   COURO = "#8a5636";
 
+const MARINHO = "#1f3a5f";
+
 const VERMELHO = "#d62839",
   VERMELHO_CLARO = "#f7a1a8";
 
@@ -52,7 +57,7 @@ const ROXO = "#2a1140",
   CREME = "#fff3c4";
 
 type Visual = {
-  id: "aniversario" | "carnaval" | "maes" | "namorados";
+  id: "aniversario" | "carnaval" | "maes" | "namorados" | "pais";
   dia: string;
   laco?: [string, string];
   anos: number;
@@ -69,6 +74,8 @@ function useVisual(): Visual | null {
     return { id: "aniversario", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [COURO, OURO_CLARO], tramas: [[OURO, "#a87a2a"], [TERRACOTA, "#96491f"], [AREIA, "#e3d3b4"]], confete: [OURO, OURO_CLARO, TERRACOTA, AREIA, COURO] };
   if (t?.id === "carnaval")
     return { id: "carnaval", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [ROXO, DOURADO], tramas: [[MAGENTA, "#a8215f"], [TURQUESA, "#137a76"], [DOURADO, "#b88a24"], [LARANJA, "#c2661a"]], confete: [DOURADO, MAGENTA, TURQUESA, LARANJA, CREME, "#8e4bd6"] };
+  if (t?.id === "pais")
+    return { id: "pais", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: ["#c49a6c", "#8a6a44"], tramas: [], confete: [MARINHO, "#2a5b8a", "#d6402f", "#ffffff"] };
   if (t?.id === "namorados")
     return { id: "namorados", dia: t.dia, anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [COURO, OURO_CLARO], tramas: [], confete: [VERMELHO, VERMELHO_CLARO, "#ffd6dc", "#ffffff", "#9e1b2a"] };
   if (t?.id === "maes")
@@ -120,6 +127,56 @@ export function ParDeCoracoes({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="-20 -12 40 30" aria-hidden className={`overflow-visible ${className}`} preserveAspectRatio="xMidYMid meet">
       <ParDesenho />
+    </svg>
+  );
+}
+
+/** Nautical pieces (Dia dos Pais). Each drawn around 0,0, about 24-30 units tall. */
+function AncoraDesenho({ cor = MARINHO }: { cor?: string }) {
+  return (
+    <g fill="none" stroke={cor} strokeWidth={2.6} strokeLinecap="round">
+      <circle cy={-11} r={3} />
+      <path d="M0 -8 V14 M-7 -3 H7 M-12 6 C-11 13 -5 15 0 14 C5 15 11 13 12 6" />
+    </g>
+  );
+}
+
+function BoiaDesenho() {
+  return (
+    <g>
+      <circle r={11} fill="#ffffff" stroke="#d9d0c3" strokeWidth={0.6} />
+      <g fill="#d6402f">
+        <path d="M0 -11 A11 11 0 0 1 7.8 -7.8 L4.2 -4.2 A6 6 0 0 0 0 -6Z" />
+        <path d="M11 0 A11 11 0 0 1 7.8 7.8 L4.2 4.2 A6 6 0 0 0 6 0Z" />
+        <path d="M0 11 A11 11 0 0 1 -7.8 7.8 L-4.2 4.2 A6 6 0 0 0 0 6Z" />
+        <path d="M-11 0 A11 11 0 0 1 -7.8 -7.8 L-4.2 -4.2 A6 6 0 0 0 -6 0Z" />
+      </g>
+      <circle r={5.6} fill="none" stroke="#c9b9a2" strokeWidth={0.8} />
+    </g>
+  );
+}
+
+function ArgolaDesenho() {
+  return (
+    <g>
+      <circle r={7} fill="none" stroke="#c49a6c" strokeWidth={3} />
+      <circle r={7} fill="none" stroke="#8a6a44" strokeWidth={3} strokeDasharray="2 3" />
+    </g>
+  );
+}
+
+export function Ancora({ className = "", cor }: { className?: string; cor?: string }) {
+  return (
+    <svg viewBox="-14 -15 28 32" aria-hidden className={`overflow-visible ${className}`}>
+      <AncoraDesenho cor={cor} />
+    </svg>
+  );
+}
+
+function Gaivota({ className = "", cor = "#5b6b80" }: { className?: string; cor?: string }) {
+  return (
+    <svg viewBox="-12 -6 24 10" aria-hidden className={className}>
+      <path d="M-10 0 C-6 -5 -2 -4 0 0 C2 -4 6 -5 10 0" fill="none" stroke={cor} strokeWidth={1.8} strokeLinecap="round" />
     </svg>
   );
 }
@@ -231,7 +288,26 @@ function Varal({ v }: { v: Visual }) {
             <Trama key={i} id={`${id}-${i}`} a={a} b={b} />
           ))}
         </defs>
-        {v.id === "namorados" ? (
+        {v.id === "pais" ? (
+          <>
+            <path d={fio} fill="none" stroke={v.fio[0]} strokeWidth={3} />
+            <path d={fio} fill="none" stroke={v.fio[1]} strokeWidth={3} strokeDasharray="2 4" />
+            {Array.from({ length: Math.floor(w / (w > 700 ? 85 : 64)) }, (_, i) => {
+              const x = (i + 0.5) * (w > 700 ? 85 : 64);
+              const t = (x % passo) / passo;
+              if (t < 0.06 || t > 0.94) return null;
+              const peca = i % 3 === 0 ? <BoiaDesenho /> : i % 3 === 1 ? <AncoraDesenho cor={v.laco?.[0]} /> : <ArgolaDesenho />;
+              return (
+                <g key={i} transform={`translate(${r1(x)} ${r1(yEm(x))})`}>
+                  <g className="natal-pend" style={{ transformOrigin: "0 0", animationDelay: `-${((i * 0.43) % 3.4).toFixed(2)}s` }}>
+                    <line y2={6} stroke={v.fio[1]} strokeWidth={1} />
+                    <g transform={`translate(0 ${i % 3 === 1 ? 20 : 18}) scale(${w > 700 ? 0.85 : 0.7})`}>{peca}</g>
+                  </g>
+                </g>
+              );
+            })}
+          </>
+        ) : v.id === "namorados" ? (
           <>
             <path d={fio} fill="none" stroke={v.fio[0]} strokeWidth={1.4} />
             <path d={fio} fill="none" stroke={v.fio[1]} strokeWidth={0.8} strokeDasharray="3 3" />
@@ -319,6 +395,7 @@ export function SeloMiniAniversario({ className = "" }: { className?: string }) 
 function Selo({ v, className = "" }: { v: Visual; className?: string }) {
   if (v.id === "maes") return <Laco className={className} />;
   if (v.id === "namorados") return <ParDeCoracoes className={className} />;
+  if (v.id === "pais") return <Ancora className={className} />;
   return v.id === "carnaval" ? <SeloMascara className={className} /> : <SeloMini anos={v.anos} className={className} />;
 }
 
@@ -387,6 +464,12 @@ function MascaraDesenho() {
 /** Costume mask hanging off the header logo during Carnaval (where the birthday puts "1 ano"). */
 export function MascaraNoLogo() {
   const v = useVisual();
+  if (v?.id === "pais")
+    return (
+      <span aria-hidden className="carn-logo pointer-events-none absolute -bottom-2.5 -right-3 block w-5">
+        <Ancora className="w-full drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]" />
+      </span>
+    );
   if (v?.id === "namorados")
     return (
       <span aria-hidden className="tema-bate pointer-events-none absolute -bottom-2.5 -right-3.5 block w-7">
@@ -447,10 +530,25 @@ export function MeioDoDivisorAniversario({ senao }: { senao: ReactNode }) {
  * of the animation sketches, "pode ser menores"). Replaces the falling confetti; the name is kept
  * so every spot that used it (Escolha a sua cadeira, inner page headers, final band) switches at once.
  * Each balloon rides a column as tall as the section (top:100%, translateY -100%→) so it crosses any height. */
-export function ConfeteAniversario() {
+export function ConfeteAniversario({ v: proprio }: { v?: Visual } = {}) {
   const id = useId().replace(/:/g, "");
-  const v = useVisual();
+  const doTema = useVisual();
+  const v = proprio ?? doTema;
   if (!v) return null;
+  if (v.id === "pais")
+    return (
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {Array.from({ length: 6 }, (_, k) => (
+          <span
+            key={k}
+            className="pais-gaivota"
+            style={{ top: `${12 + ((k * 13) % 62)}%`, animationDuration: `${20 + (k % 3) * 6}s`, animationDelay: `-${((k * 4.3) % 22).toFixed(1)}s` }}
+          >
+            <Gaivota cor={v.laco?.[1] ?? "#5b6b80"} className={`pais-asa ${k % 2 ? "w-6" : "w-8"}`} />
+          </span>
+        ))}
+      </div>
+    );
   if (v.id === "namorados")
     return (
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -538,6 +636,13 @@ export function ConfeteAniversario() {
 export function SubtituloEscolhaAniversario() {
   const v = useVisual();
   if (!v) return null;
+  if (v.id === "pais")
+    return (
+      <p className="mt-1 flex items-center gap-2 font-serif text-base italic text-[#1f3a5f]">
+        <Ancora className="h-5 w-5 shrink-0" />
+        Para o seu porto seguro descansar na areia
+      </p>
+    );
   if (v.id === "namorados")
     return (
       <p className="mt-1 flex items-center gap-2 font-serif text-base italic text-[#b0202f]">
@@ -574,6 +679,26 @@ export function EnfeiteAniversarioCartao({ i }: { i: number }) {
   if (!v) return null;
   const carnaval = v.id === "carnaval";
   const fio = 14 + (i % 2) * 12;
+  if (v.id === "pais") {
+    const c = 10 + (i % 2) * 10;
+    return (
+      <svg aria-hidden viewBox={`-32 0 64 ${c + 62}`} className="pointer-events-none absolute -top-1 right-3 z-10 w-14 sm:right-4 sm:w-16">
+        <g className="natal-pend" style={{ transformOrigin: "0 0", animationDelay: `-${(i * 0.9).toFixed(1)}s` }}>
+          <line y2={c} stroke="#8a6a44" strokeWidth={1.6} />
+          <g transform={`translate(0 ${c + 15}) scale(1.35)`}>
+            <BoiaDesenho />
+          </g>
+          <rect x={-29} y={c + 33} width={58} height={25} rx={3} fill="#fbf7ef" fillOpacity={0.92} />
+          <text y={c + 43} textAnchor="middle" fontFamily="var(--font-display), serif" fontStyle="italic" fontSize={8} fill={MARINHO}>
+            Pai, meu
+          </text>
+          <text y={c + 53} textAnchor="middle" fontFamily="var(--font-display), serif" fontStyle="italic" fontWeight={700} fontSize={8.5} fill={MARINHO}>
+            porto seguro
+          </text>
+        </g>
+      </svg>
+    );
+  }
   if (v.id === "namorados") {
     const c = 8 + (i % 2) * 10;
     return (
@@ -662,6 +787,16 @@ export function EtiquetaCupomAniversario() {
   const v = useVisual();
   const [copiado, setCopiado] = useState(false);
   if (!v) return null;
+  if (v.id === "pais")
+    return (
+      <div className="relative mt-4 inline-flex max-w-full items-center gap-3 border border-[#1f3a5f]/30 bg-[#eef3f8] py-2.5 pl-3 pr-4 text-sm text-ink shadow-[3px_3px_0_0_rgba(31,58,95,0.2)]">
+        <Ancora className="h-8 w-8 shrink-0" />
+        <span className="min-w-0">
+          <em className="block font-serif text-lg italic leading-tight text-[#1f3a5f]">Dia dos Pais, {ddmm(v.dia)}</em>
+          <span className="text-ink-soft">Pai, meu porto seguro: a cadeira com o nome dele trançado à mão</span>
+        </span>
+      </div>
+    );
   if (v.id === "namorados")
     return (
       <div className="relative mt-4 inline-flex max-w-full items-center gap-3 border border-[#c0233a]/30 bg-[#fdf0f1] py-2.5 pl-3 pr-4 text-sm text-ink shadow-[3px_3px_0_0_rgba(214,40,57,0.2)]">
@@ -723,6 +858,13 @@ export function EtiquetaCupomAniversario() {
 export function AniversarioNoCarrinho() {
   const v = useVisual();
   if (!v) return null;
+  if (v.id === "pais")
+    return (
+      <p className="flex items-center gap-2 border-b border-line bg-[#eef3f8] px-6 py-2 text-xs text-ink-soft">
+        <Ancora className="h-5 w-5 shrink-0" />
+        <span>Dia dos Pais, {ddmm(v.dia)}: escolha &quot;Personalizado&quot; e o nome dele vai trançado na cadeira.</span>
+      </p>
+    );
   if (v.id === "namorados")
     return (
       <p className="flex items-center gap-2 border-b border-line bg-[#fdf0f1] px-6 py-2 text-xs text-ink-soft">
@@ -776,6 +918,34 @@ export function FinalDeAniversario() {
   const v = useVisual();
   const caminho = usePathname();
   if (!v || caminho?.startsWith("/admin")) return null;
+  if (v.id === "pais")
+    return (
+      <section aria-label="Dia dos Pais" className="pais-mar relative overflow-hidden text-white">
+        <Varal v={{ ...v, laco: ["#e8c77a", "#ffffff"] }} />
+        <ConfeteAniversario v={{ ...v, laco: ["#e8c77a", "#ffffff"] }} />
+        <svg aria-hidden viewBox="0 0 400 30" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-8 w-full">
+          <path className="pais-onda" d="M0 14 Q25 4 50 14 T100 14 T150 14 T200 14 T250 14 T300 14 T350 14 T400 14 T450 14 T500 14 V30 H0Z" fill="#ffffff14" />
+        </svg>
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 px-6 pb-12 pt-24 text-center md:flex-row md:justify-between md:pb-14 md:pt-28 md:text-left">
+          <div className="flex items-center gap-5">
+            <Ancora cor="#e8c77a" className="carn-logo hidden h-20 w-16 shrink-0 md:block" />
+            <div>
+              <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
+                Pai, meu <em className="text-[#e8c77a]">porto seguro</em>
+              </h2>
+              <p className="mt-2 max-w-[50ch] text-sm text-[#dbe4ef] md:text-base">
+                Uma cadeira trançada à mão, com o nome dele, para ancorar na areia e descansar.
+              </p>
+            </div>
+          </div>
+          {caminho === "/categoria/cadeiras" ? null : (
+            <Link href="/categoria/cadeiras" className="bg-white px-5 py-2.5 text-sm font-semibold text-[#1f3a5f] hover:bg-[#eef3f8]">
+              Ver as cadeiras
+            </Link>
+          )}
+        </div>
+      </section>
+    );
   if (v.id === "namorados")
     return (
       <section aria-label="Dia dos Namorados" className="relative overflow-hidden bg-[#6e1423] text-white">
