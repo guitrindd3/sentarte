@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Azevinho, Confetes, LacoNatal, useConfete, useNatal } from "./natal";
 import { useAnoNovo } from "./ano-novo";
-import { CORES_CONFETE_ANIVERSARIO, useAniversario } from "@/components/aniversario-site";
+import { useCoresConfeteDoTema } from "@/components/aniversario-site";
 
 // "Ateliê de Natal" on the store's inner pages (user 2026-12-05 picked sketch 3 of
 // https://claude.ai/artifact/H7NG5CeJtG7rsWGUshfzff): inside the atelier at night, under the
@@ -404,9 +404,9 @@ export function ConfeteAoComprar() {
   // also at New Year, in the "Réveillon na praia" colours (2026-12-07)
   const ehNatal = useNatal();
   const anoNovo = useAnoNovo();
-  const aniversario = useAniversario();
-  const natal = ehNatal || anoNovo > 0 || aniversario > 0;
-  const [lista, soltar] = useConfete(ehNatal ? CORES_ATELIE : aniversario ? CORES_CONFETE_ANIVERSARIO : CORES_PRAIA);
+  const coresTema = useCoresConfeteDoTema(); // birthday / Carnaval
+  const natal = ehNatal || anoNovo > 0 || !!coresTema;
+  const [lista, soltar] = useConfete(ehNatal ? CORES_ATELIE : (coresTema ?? CORES_PRAIA));
   const ultimo = useRef<{ x: number; y: number } | null>(null);
   const soltarRef = useRef(soltar);
   useEffect(() => {

@@ -10,6 +10,11 @@
 // page headers and a "Obrigado por 1 ano" band at the end of every page. Everything
 // renders only while `useTema()` is the anniversary (October, or `?tema=aniversario`).
 // The photo carousel stays clean (components/temas-datas.tsx only changes its greeting).
+//
+// Carnaval (user 2026-12-15: "vamos uma por uma") uses the SAME pieces in its own colours:
+// a purple/gold thread with sequin-coloured pennants, a gold mask seal, carnival confetti,
+// a "Carnaval" tag on the cards, a note in Novidades / cart and a purple final band —
+// no coupon (none was given for Carnaval). `useVisual()` picks the theme's look.
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -25,6 +30,37 @@ const OURO = "#c9973f",
   AREIA = "#f4ead8",
   ESPRESSO = "#241c14",
   COURO = "#8a5636";
+
+const ROXO = "#2a1140",
+  DOURADO = "#e6b84a",
+  MAGENTA = "#d6337f",
+  TURQUESA = "#1fa6a0",
+  LARANJA = "#f08a24",
+  CREME = "#fff3c4";
+
+type Visual = {
+  id: "aniversario" | "carnaval";
+  anos: number;
+  ano: number;
+  fio: [string, string];
+  tramas: [string, string][];
+  confete: string[];
+};
+
+/** Which site-wide look is on (birthday or Carnaval), else null. */
+function useVisual(): Visual | null {
+  const t = useTema();
+  if (t?.id === "aniversario")
+    return { id: "aniversario", anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [COURO, OURO_CLARO], tramas: [[OURO, "#a87a2a"], [TERRACOTA, "#96491f"], [AREIA, "#e3d3b4"]], confete: [OURO, OURO_CLARO, TERRACOTA, AREIA, COURO] };
+  if (t?.id === "carnaval")
+    return { id: "carnaval", anos: t.anos, ano: Number(t.dia.slice(0, 4)), fio: [ROXO, DOURADO], tramas: [[MAGENTA, "#a8215f"], [TURQUESA, "#137a76"], [DOURADO, "#b88a24"], [LARANJA, "#c2661a"]], confete: [DOURADO, MAGENTA, TURQUESA, LARANJA, CREME, "#8e4bd6"] };
+  return null;
+}
+
+/** Confetti colours for the add-to-cart burst while a site-wide look is on, else null. */
+export function useCoresConfeteDoTema() {
+  return useVisual()?.confete ?? null;
+}
 
 /** Years of SentArte while the birthday look is on, else 0. */
 export function useAniversario() {
@@ -67,10 +103,11 @@ function Trama({ id, a, b }: { id: string; a: string; b: string }) {
  * woven pennants swaying on it (birthday version of `LuzesTitulo`). Parent must be `relative`.
  */
 export function VaralAniversario() {
-  return useAniversario() ? <Varal /> : null;
+  const v = useVisual();
+  return v ? <Varal v={v} /> : null;
 }
 
-function Varal() {
+function Varal({ v }: { v: Visual }) {
   const [ref, w] = useLargura();
   const id = useId().replace(/:/g, "");
   let conteudo: ReactNode = null;
@@ -96,7 +133,7 @@ function Varal() {
       bandeiras.push(
         <g key={k} transform={`translate(${r1(x)} ${r1(y)})`}>
           <g className="natal-pend" style={{ transformOrigin: "0 0", animationDelay: `-${((k * 0.37) % 3.4).toFixed(2)}s` }}>
-            <path d={`M${-lado / 2} 0 L${lado / 2} 0 L0 ${r1(lado * 1.25)} Z`} fill={`url(#${id}-${k % 3})`} stroke={k % 3 === 2 ? "#d9c9ac" : "none"} strokeWidth={0.6} />
+            <path d={`M${-lado / 2} 0 L${lado / 2} 0 L0 ${r1(lado * 1.25)} Z`} fill={`url(#${id}-${k % v.tramas.length})`} stroke={v.id === "aniversario" && k % 3 === 2 ? "#d9c9ac" : "none"} strokeWidth={0.6} />
           </g>
         </g>,
       );
@@ -104,12 +141,12 @@ function Varal() {
     conteudo = (
       <>
         <defs>
-          <Trama id={`${id}-0`} a={OURO} b="#a87a2a" />
-          <Trama id={`${id}-1`} a={TERRACOTA} b="#96491f" />
-          <Trama id={`${id}-2`} a={AREIA} b="#e3d3b4" />
+          {v.tramas.map(([a, b], i) => (
+            <Trama key={i} id={`${id}-${i}`} a={a} b={b} />
+          ))}
         </defs>
-        <path d={fio} fill="none" stroke={COURO} strokeWidth={1.4} />
-        <path d={fio} fill="none" stroke={OURO_CLARO} strokeWidth={0.8} strokeDasharray="3 3" />
+        <path d={fio} fill="none" stroke={v.fio[0]} strokeWidth={1.4} />
+        <path d={fio} fill="none" stroke={v.fio[1]} strokeWidth={0.8} strokeDasharray="3 3" />
         {bandeiras}
       </>
     );
@@ -123,8 +160,33 @@ function Varal() {
 
 /** Small woven-gold "1" seal (birthday version of the holly / sparkle accents). */
 export function SeloMiniAniversario({ className = "" }: { className?: string }) {
-  const anos = useAniversario();
-  return anos ? <SeloMini anos={anos} className={className} /> : null;
+  const v = useVisual();
+  return v ? <Selo v={v} className={className} /> : null;
+}
+
+function Selo({ v, className = "" }: { v: Visual; className?: string }) {
+  return v.id === "carnaval" ? <SeloMascara className={className} /> : <SeloMini anos={v.anos} className={className} />;
+}
+
+/** Purple seal with a gold carnival mask (Carnaval version of the "1" seal). */
+function SeloMascara({ className = "" }: { className?: string }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden className={`overflow-visible ${className}`} preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <Trama id={id} a={DOURADO} b="#b88a24" />
+      </defs>
+      <circle cx="20" cy="20" r="18.5" fill={ROXO} />
+      <circle cx="20" cy="20" r="16" fill="none" stroke={DOURADO} strokeWidth="0.9" strokeDasharray="2 1.6" />
+      <path d="M27 14 C29 9 33 8 35 9 C32 10 30 12 29 15Z" fill={MAGENTA} />
+      <path d="M8 19 C8 15 13 14 20 17 C27 14 32 15 32 19 C32 25 27 27 23.5 25.5 C21.5 24.5 20 22.5 20 22.5 C20 22.5 18.5 24.5 16.5 25.5 C13 27 8 25 8 19Z" fill={`url(#${id})`} stroke={CREME} strokeWidth="0.5" />
+      <ellipse cx="14.6" cy="20.2" rx="2.9" ry="1.9" fill={ROXO} />
+      <ellipse cx="25.4" cy="20.2" rx="2.9" ry="1.9" fill={ROXO} />
+      <circle cx="20" cy="27.5" r="0.9" fill={TURQUESA} />
+      <circle cx="11" cy="27" r="0.7" fill={MAGENTA} />
+      <circle cx="29" cy="27" r="0.7" fill={LARANJA} />
+    </svg>
+  );
 }
 
 function SeloMini({ anos, className = "" }: { anos: number; className?: string }) {
@@ -145,11 +207,9 @@ function SeloMini({ anos, className = "" }: { anos: number; className?: string }
 
 /** Middle of the material block's divider: the seal on the birthday, else `senao`. */
 export function MeioDoDivisorAniversario({ senao }: { senao: ReactNode }) {
-  const anos = useAniversario();
-  return anos ? <SeloMini anos={anos} className="h-7 w-7" /> : <>{senao}</>;
+  const v = useVisual();
+  return v ? <Selo v={v} className="h-7 w-7" /> : <>{senao}</>;
 }
-
-const CONFETE = [OURO, OURO_CLARO, TERRACOTA, AREIA, COURO];
 
 /** Gold / terracotta confetti drifting down behind a section. Parent must be `relative`. */
 /** Small woven balloons rising slowly and swaying on a gold thread (user 2026-12-15 picked option B
@@ -158,7 +218,27 @@ const CONFETE = [OURO, OURO_CLARO, TERRACOTA, AREIA, COURO];
  * Each balloon rides a column as tall as the section (top:100%, translateY -100%→) so it crosses any height. */
 export function ConfeteAniversario() {
   const id = useId().replace(/:/g, "");
-  if (!useAniversario()) return null;
+  const v = useVisual();
+  if (!v) return null;
+  if (v.id === "carnaval")
+    return (
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {Array.from({ length: 18 }, (_, k) => (
+          <span
+            key={k}
+            className="anonovo-confete-cai"
+            style={{
+              left: `${(k * 5.9 + 2) % 100}%`,
+              animationDelay: `-${((k * 1.1) % 10).toFixed(1)}s`,
+              animationDuration: `${8 + (k % 4) * 2}s`,
+              background: v.confete[k % v.confete.length],
+              borderRadius: k % 3 === 0 ? "50%" : "1px",
+              opacity: 0.85,
+            }}
+          />
+        ))}
+      </div>
+    );
   const cores = [OURO, TERRACOTA, OURO_CLARO, COURO, AREIA];
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -192,8 +272,16 @@ export function ConfeteAniversario() {
 }
 
 export function SubtituloEscolhaAniversario() {
-  const anos = useAniversario();
-  if (!anos) return null;
+  const v = useVisual();
+  if (!v) return null;
+  if (v.id === "carnaval")
+    return (
+      <p className="mt-1 flex items-center gap-2 font-serif text-base italic text-[#7a2a8c]">
+        <SeloMascara className="h-5 w-5 shrink-0" />
+        Leve, dobra e vai no ombro do bloco até a areia
+      </p>
+    );
+  const anos = v.anos;
   return (
     <p className="mt-1 flex items-center gap-2 font-serif text-base italic text-[#8a5636]">
       <SeloMini anos={anos} className="h-5 w-5 shrink-0" />
@@ -204,8 +292,9 @@ export function SubtituloEscolhaAniversario() {
 
 /** A small leather "1 ano" tag swinging from a collection card (birthday version of the hanging ornaments). */
 export function EnfeiteAniversarioCartao({ i }: { i: number }) {
-  const anos = useAniversario();
-  if (!anos) return null;
+  const v = useVisual();
+  if (!v) return null;
+  const carnaval = v.id === "carnaval";
   const fio = 14 + (i % 2) * 12;
   return (
     <svg
@@ -214,12 +303,12 @@ export function EnfeiteAniversarioCartao({ i }: { i: number }) {
       className={`pointer-events-none absolute -top-1 z-10 w-10 sm:w-14 ${i % 2 ? "left-3 sm:left-5" : "right-3 sm:right-5"}`}
     >
       <g className="natal-pend" style={{ transformOrigin: "0 0", animationDelay: `-${(i * 0.9).toFixed(1)}s` }}>
-        <line x1={0} y1={0} x2={0} y2={fio} stroke={OURO} strokeWidth={0.9} />
+        <line x1={0} y1={0} x2={0} y2={fio} stroke={carnaval ? DOURADO : OURO} strokeWidth={0.9} />
         <g transform={`translate(0 ${fio})`}>
-          <rect x={-17} y={0} width={34} height={18} rx={3} fill={COURO} />
-          <rect x={-15} y={2} width={30} height={14} rx={2} fill="none" stroke="#f4e3c3" strokeWidth={0.6} strokeDasharray="1.6 1.3" />
-          <text x={0} y={12.4} textAnchor="middle" fontFamily="var(--font-body), sans-serif" fontWeight="700" fontSize="8" fill="#f4e3c3">
-            {anosTxt(anos)}
+          <rect x={-17} y={0} width={34} height={18} rx={3} fill={carnaval ? ROXO : COURO} />
+          <rect x={-15} y={2} width={30} height={14} rx={2} fill="none" stroke={carnaval ? DOURADO : "#f4e3c3"} strokeWidth={0.6} strokeDasharray="1.6 1.3" />
+          <text x={0} y={12.4} textAnchor="middle" fontFamily="var(--font-body), sans-serif" fontWeight="700" fontSize={carnaval ? 6.4 : 8} fill={carnaval ? DOURADO : "#f4e3c3"}>
+            {carnaval ? "Carnaval" : anosTxt(v.anos)}
           </text>
         </g>
       </g>
@@ -241,9 +330,20 @@ export function PrecoAniversario({ preco, className = "" }: { preco: number; cla
 
 /** Coupon tag under the "Novidades" title (birthday version of `EtiquetaCupomNatal`). */
 export function EtiquetaCupomAniversario() {
-  const anos = useAniversario();
+  const v = useVisual();
   const [copiado, setCopiado] = useState(false);
-  if (!anos) return null;
+  if (!v) return null;
+  if (v.id === "carnaval")
+    return (
+      <div className="relative mt-4 inline-flex max-w-full items-center gap-3 border border-[#2a1140]/30 bg-[#f7f0fb] py-2.5 pl-3 pr-4 text-sm text-ink shadow-[3px_3px_0_0_rgba(214,51,127,0.25)]">
+        <SeloMascara className="h-8 w-8 shrink-0" />
+        <span className="min-w-0">
+          <em className="block font-serif text-lg italic leading-tight text-[#7a2a8c]">Carnaval {v.ano}</em>
+          <span className="text-ink-soft">Cadeira leve, que dobra e vai no ombro até a praia</span>
+        </span>
+      </div>
+    );
+  const anos = v.anos;
   return (
     <div className="relative mt-4 inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 border border-[#8a5636]/35 bg-[#fbf3e6] py-2.5 pl-3 pr-3 text-sm text-ink shadow-[3px_3px_0_0_rgba(201,151,63,0.25)]">
       <SeloMini anos={anos} className="h-8 w-8 shrink-0" />
@@ -272,8 +372,16 @@ export function EtiquetaCupomAniversario() {
 
 /** One line at the top of the cart. */
 export function AniversarioNoCarrinho() {
-  const anos = useAniversario();
-  if (!anos) return null;
+  const v = useVisual();
+  if (!v) return null;
+  if (v.id === "carnaval")
+    return (
+      <p className="flex items-center gap-2 border-b border-line bg-[#f7f0fb] px-6 py-2 text-xs text-ink-soft">
+        <SeloMascara className="h-5 w-5 shrink-0" />
+        <span>Carnaval {v.ano}: cadeira leve, que dobra e vai no ombro do bloco até a areia.</span>
+      </p>
+    );
+  const anos = v.anos;
   return (
     <p className="flex items-center gap-2 border-b border-line bg-[#fbf3e6] px-6 py-2 text-xs text-ink-soft">
       <SeloMini anos={anos} className="h-5 w-5 shrink-0" />
@@ -289,11 +397,11 @@ export function AniversarioNoCarrinho() {
 
 /** Inner page headers: the pennant thread along the top + a little confetti. */
 export function AniversarioNoCabecalho() {
-  const anos = useAniversario();
-  if (!anos) return null;
+  const v = useVisual();
+  if (!v) return null;
   return (
     <>
-      <Varal />
+      <Varal v={v} />
       <ConfeteAniversario />
       <div aria-hidden className="h-8 md:h-10" />
     </>
@@ -302,12 +410,38 @@ export function AniversarioNoCabecalho() {
 
 /** "Obrigado por 1 ano" band at the end of every page (birthday version of the Christmas / New Year final bands). */
 export function FinalDeAniversario() {
-  const anos = useAniversario();
+  const v = useVisual();
   const caminho = usePathname();
-  if (!anos || caminho?.startsWith("/admin")) return null;
+  if (!v || caminho?.startsWith("/admin")) return null;
+  if (v.id === "carnaval")
+    return (
+      <section aria-label={`Carnaval ${v.ano}`} className="relative overflow-hidden bg-[#2a1140] text-[#fff3c4]">
+        <Varal v={v} />
+        <ConfeteAniversario />
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 px-6 pb-10 pt-20 text-center md:flex-row md:justify-between md:pb-12 md:pt-24 md:text-left">
+          <div className="flex items-center gap-4">
+            <SeloMascara className="hidden h-16 w-16 shrink-0 md:block" />
+            <div>
+              <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">
+                Bom <em className="text-[#e6b84a]">Carnaval!</em>
+              </h2>
+              <p className="mt-2 max-w-[48ch] text-sm text-[#fff3c4]/80 md:text-base">
+                Do bloco para a areia: uma cadeira leve, que dobra e vai no ombro. Trançada à mão para você curtir a folia sentado.
+              </p>
+            </div>
+          </div>
+          {caminho === "/categoria/cadeiras" ? null : (
+            <Link href="/categoria/cadeiras" className="bg-[#e6b84a] px-5 py-2.5 text-sm font-semibold text-[#2a1140] hover:bg-[#f0c95f]">
+              Ver as cadeiras
+            </Link>
+          )}
+        </div>
+      </section>
+    );
+  const anos = v.anos;
   return (
     <section aria-label={`${anosTxt(anos)} de SentArte`} className="relative overflow-hidden bg-[#241c14] text-[#f4ead8]">
-      <Varal />
+      <Varal v={v} />
       <ConfeteAniversario />
       <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 px-6 pb-10 pt-20 text-center md:flex-row md:justify-between md:pb-12 md:pt-24 md:text-left">
         <div className="flex items-center gap-4">
@@ -336,4 +470,3 @@ export function FinalDeAniversario() {
   );
 }
 
-export const CORES_CONFETE_ANIVERSARIO = CONFETE;

@@ -149,8 +149,9 @@ export function SeloAniversarioLogo() {
 export function FitaTema() {
   const t = useTema();
   const caminho = usePathname();
-  // homepage only, like the New Year ribbon — except the birthday leather tag, on every chair photo
-  if (!t || (caminho !== "/" && t.id !== "aniversario")) return null;
+  // homepage only, like the New Year ribbon — except the looks spread over the whole site
+  // (birthday, Carnaval: components/aniversario-site.tsx), on every chair photo
+  if (!t || (caminho !== "/" && t.id !== "aniversario" && t.id !== "carnaval")) return null;
   const f = ESTILOS[t.id].fita;
   return (
     <div className="anonovo-fita-area" aria-hidden>
