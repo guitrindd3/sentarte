@@ -481,11 +481,16 @@
         {
           "id": "9c8468e3-4c0b-451b-9db4-bb54de82abad",
           "nome": "Love pet",
-          "descricao": "",
-          "corA": "#15564C",
-          "corB": "#BD502E",
+          "descricao": "Cadeira Love Pet",
+          "corA": "#15564c",
+          "corB": "#bd502e",
           "criadoEm": "2026-12-20T11:30:32.324Z",
-          "grupo": "boho"
+          "grupo": "boho",
+          "imagemUrl": "/catalogo/86359011-7d58-4338-a8bc-3e64a5a244cb.jpg",
+          "fotosExtras": [
+            "/catalogo/32e56d06-228f-4da2-a266-a7ef4417a688.jpg",
+            "/catalogo/3d430b1c-d731-4d6d-ae79-937cf0882840.jpg"
+          ]
         }
       ]
     },
