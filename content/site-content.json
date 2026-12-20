@@ -477,6 +477,15 @@
             "/catalogo/fa2bf6c9-3af8-463a-bc6d-e558fef03261.jpg"
           ],
           "criadoEm": "2026-11-17T14:40:56.000Z"
+        },
+        {
+          "id": "9c8468e3-4c0b-451b-9db4-bb54de82abad",
+          "nome": "Love pet",
+          "descricao": "",
+          "corA": "#15564C",
+          "corB": "#BD502E",
+          "criadoEm": "2026-12-20T11:30:32.324Z",
+          "grupo": "boho"
         }
       ]
     },
