@@ -23,8 +23,8 @@ export const revalidate = 3600;
 // which can suspend the whole account (user 2026-10-22: only chairs without
 // third-party brands). Team chairs never go in; of the desenhos only these
 // generic ones do, so a character chair added later stays out by default.
-// The chairs stay on the site either way.
-const DESENHOS_SEM_MARCA = new Set(["borboleta", "coracao-leve", "gato", "sereia-arco-iris", "jv-trindade"]);
+// The chairs stay on the site either way. Polvo Azul and Tartaruga verde added 2026-12-21 (own drawings, no brand).
+const DESENHOS_SEM_MARCA = new Set(["borboleta", "coracao-leve", "gato", "sereia-arco-iris", "jv-trindade", "polvo-azul", "tartaruga-verde"]);
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
