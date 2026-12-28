@@ -505,6 +505,15 @@
             "/catalogo/56553ed4-043a-4dc5-b8b9-19b4d35241d1.jpg",
             "/catalogo/81da8ee2-e704-4797-ab1e-c6582fb38291.jpg"
           ]
+        },
+        {
+          "id": "6fcafd49-8484-4556-8c40-5836741a2977",
+          "nome": "Fish dourado",
+          "descricao": "",
+          "corA": "#15564C",
+          "corB": "#BD502E",
+          "criadoEm": "2026-12-28T19:42:57.820Z",
+          "grupo": "desenhos"
         }
       ]
     },
