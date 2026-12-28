@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisoImagem } from "@/components/aviso-imagem";
 import { lerFicha } from "@/lib/ficha-lista";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -208,6 +209,7 @@ export function ProdutoCompra({
             ))}
           </div>
         ) : null}
+        {e.fotoAtiva ? <AvisoImagem className="mt-2 md:max-w-[calc(min(60vh,520px)*0.8)]" /> : null}
       </div>
 
       {/* Choices */}
@@ -262,7 +264,7 @@ export function ProdutoCompra({
                         <span className={`block text-xs ${on ? "text-canvas/75" : "text-ink-soft"}`}>
                           {sim
                             ? `+${formatBRL(precoCadeira(true, e.tipo, e.madeira, tasseisAgora) - precoCadeira(false, e.tipo, e.madeira, tasseisAgora))}`
-                            : "Igual à foto"}
+                            : "Igual à imagem"}
                         </span>
                       </button>
                     );

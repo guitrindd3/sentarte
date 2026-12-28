@@ -1,3 +1,4 @@
+import { AvisoImagem } from "@/components/aviso-imagem";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import { CoverLinkCard } from "@/components/cover-link-card";
@@ -74,6 +75,7 @@ export default async function BuscaPage({ searchParams }: PageProps<"/busca">) {
             &quot;cadeira&quot;, &quot;boho&quot; ou o nome de um time.
           </p>
         ) : null}
+        {resultados.length > 0 ? <AvisoImagem varias className="mb-6" /> : null}
         {resultados.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {resultados.map(({ base, personalizado, categoria }) =>

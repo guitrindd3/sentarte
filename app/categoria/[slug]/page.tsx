@@ -1,3 +1,4 @@
+import { AvisoImagem } from "@/components/aviso-imagem";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BOHO_NOME } from "@/lib/boho-model";
@@ -88,6 +89,7 @@ export default async function CategoriaPage({ params }: PageProps<"/categoria/[s
 
       {categoria.slug === CATEGORIA_COM_PRECO ? <OfferStrip compact /> : null}
       <section className="mx-auto max-w-6xl px-6 py-14">
+        {categoria.modelos.length > 0 ? <AvisoImagem varias className="mb-6" /> : null}
         {categoria.modelos.length > 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[...pairPersonalizados(categoria.modelos.filter((m) => !naColecao(m, categoria.modelos)))]

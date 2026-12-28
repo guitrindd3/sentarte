@@ -110,7 +110,7 @@ export function EscolhaTamanho({ e }: { e: Escolha }) {
       <p className="mt-2 text-xs leading-relaxed text-ink-soft">
         <span className="font-medium text-ink">{TIPOS_CADEIRA[e.tipo].rotulo}:</span> altura {m.altura}, largura {m.largura}, profundidade {m.profundidade}, aguenta {m.capacidade}
         {m.peso ? `, pesa ${m.peso}` : ""}.
-        {e.tipo !== "normal" ? " A foto mostra a cadeira normal; na " + NOME_CURTO[e.tipo].nome.toLowerCase() + " o trançado e as cores são os mesmos." : ""}
+        {e.tipo !== "normal" ? " A imagem mostra a cadeira normal; na " + NOME_CURTO[e.tipo].nome.toLowerCase() + " o trançado e as cores são os mesmos." : ""}
       </p>
     </>
   );

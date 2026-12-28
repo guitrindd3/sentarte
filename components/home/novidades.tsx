@@ -1,3 +1,4 @@
+import { AvisoImagem } from "@/components/aviso-imagem";
 import Image from "next/image";
 import Link from "next/link";
 import type { SiteContent } from "@/lib/content-schema";
@@ -47,14 +48,15 @@ export function Novidades({ content }: { content: SiteContent }) {
     <section className="border-t border-line bg-paper py-12 md:py-16" aria-labelledby="titulo-novidades">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 px-4 md:px-[2cm]">
         <div className="max-w-2xl">
-          <p className="text-sm text-ink-soft">Recém-trançadas</p>
+          <p className="text-sm text-ink-soft">Modelos novos</p>
           <h2 id="titulo-novidades" className="mt-2 font-serif text-3xl font-medium tracking-tight text-ink md:text-5xl">
             Novidades do ateliê
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-ink-soft md:text-base">
-            As cadeiras mais novas que saíram das nossas mãos. Todas feitas sob encomenda e prontas em até{" "}
+            Os modelos mais novos do ateliê. Todos feitos à mão, sob encomenda, e prontos em até{" "}
             {PRAZO_PRODUCAO_DIAS_UTEIS} dias úteis.
           </p>
+          <AvisoImagem varias className="mt-2" />
           <ChamadaOferta />
         </div>
         <Link

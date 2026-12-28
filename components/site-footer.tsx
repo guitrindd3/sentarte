@@ -1,3 +1,4 @@
+import { AvisoImagem } from "@/components/aviso-imagem";
 import Link from "next/link";
 import { ListaNovidades } from "@/components/lista-novidades";
 import { InstagramIcon, LockIcon, PinterestIcon, StarIcon, WhatsAppIcon } from "@/components/icons";
@@ -100,6 +101,7 @@ export async function SiteFooter() {
       </div>
 
       <div className="border-t border-line px-6 py-4 text-xs text-ink-soft">
+        <AvisoImagem varias className="mx-auto mb-3 max-w-6xl text-center sm:text-left" />
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:justify-between">
           <p>
             © {new Date().getFullYear()} {nome}. Todos os direitos reservados.

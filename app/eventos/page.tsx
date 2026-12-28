@@ -1,3 +1,4 @@
+import { AvisoImagem } from "@/components/aviso-imagem";
 import type { Metadata } from "next";
 import { chairListJsonLd, pageMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
@@ -72,7 +73,8 @@ export default async function EventosPage() {
             </article>
           ))}
         </div>
-        <p className="mt-10 text-sm text-ink-soft">
+        <AvisoImagem varias className="mt-10" />
+        <p className="mt-3 text-sm text-ink-soft">
           Cada cadeira com nome sai por {formatBRL(precoCadeira(true))}; a infantil com nome, por{" "}
           {formatBRL(precoCadeira(true, "infantil"))}. O tassel dos exemplos é opcional: +{formatBRL(TASSEL_PRECO)} cada um, e dá para pôr 1 ou 2. Para
           várias cadeiras, peça o orçamento no fim da página.

@@ -1,3 +1,4 @@
+import { AvisoImagem } from "@/components/aviso-imagem";
 import type { Metadata } from "next";
 import { chairListJsonLd, pageMetadata } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
@@ -36,6 +37,7 @@ export default async function BohoPage() {
       <OfferStrip compact />
       {modelos.length > 0 ? <JsonLd data={chairListJsonLd(modelos)} /> : null}
       <section className="mx-auto max-w-6xl px-6 py-14">
+        {modelos.length > 0 ? <AvisoImagem varias className="mb-6" /> : null}
         {modelos.length > 0 && cadeiras ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {modelos.map((modelo) => (

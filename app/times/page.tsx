@@ -1,3 +1,4 @@
+import { AvisoImagem } from "@/components/aviso-imagem";
 import type { Metadata } from "next";
 import { chairListJsonLd, pageMetadata } from "@/lib/seo";
 import { getTeamPairs } from "@/lib/team-models";
@@ -34,6 +35,7 @@ export default async function TimesPage() {
       <OfferStrip compact />
       <JsonLd data={chairListJsonLd(getTeamPairs(content.categorias).map((t) => t.base))} />
       <section className="mx-auto max-w-6xl px-6 py-14">
+        <AvisoImagem varias className="mb-6" />
         <TeamGrid categorias={content.categorias} whatsappNumero={content.site.whatsappNumero} />
       </section>
     </>

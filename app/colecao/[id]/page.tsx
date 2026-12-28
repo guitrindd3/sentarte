@@ -1,3 +1,4 @@
+import { AvisoImagem } from "@/components/aviso-imagem";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -128,6 +129,7 @@ export default async function ColecaoPage({ params }: PageProps<"/colecao/[id]">
 
       <section id="cadeiras" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-14">
         <h2 className="font-serif text-2xl font-medium tracking-tight text-ink">{modelos.length === 1 ? "A cadeira da coleção" : "As cadeiras da coleção"}</h2>
+        {modelos.length ? <AvisoImagem varias className="mt-3" /> : null}
         {modelos.length && cadeiras ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {modelos.map((m) => (
@@ -142,7 +144,7 @@ export default async function ColecaoPage({ params }: PageProps<"/colecao/[id]">
             ))}
           </div>
         ) : (
-          <p className="mt-3 text-sm text-ink-soft">As fotos das cadeiras aparecem aqui em breve.</p>
+          <p className="mt-3 text-sm text-ink-soft">As imagens das cadeiras aparecem aqui em breve.</p>
         )}
       </section>
     </>

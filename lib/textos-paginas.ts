@@ -169,6 +169,11 @@ export const PAGINAS_EDITAVEIS: PaginaEditavel[] = [
             "Pelo WhatsApp ou aqui no site. Você escolhe o modelo, a cor e a personalização (quando o modelo permitir), e a gente confirma um resumo completo antes de começar a trançar.",
         },
         {
+          titulo: "As imagens do site são das cadeiras prontas?",
+          texto:
+            "As imagens das cadeiras são ilustrativas: elas mostram como a sua vai ficar. Como cada uma é trançada à mão, sob encomenda, as cores e o desenho podem variar um pouco. Antes de trançar, a gente confirma tudo com você.",
+        },
+        {
           titulo: "Quanto custa uma cadeira?",
           texto:
             "A cadeira de praia sai por {preco}. Com um nome ou outra personalização trançada, sai por {preco_nome}. No Pix tem {pix} de desconto ({preco_pix}), e no cartão dá para parcelar em até {parcelas}x (com a taxa do cartão).",
@@ -576,7 +581,7 @@ export const PAGINAS_EDITAVEIS: PaginaEditavel[] = [
         {
           titulo: "Sobre os modelos exibidos",
           texto:
-            "As tramas e combinações de cor mostradas no site são ilustrativas do processo de personalização. Cada peça é feita sob encomenda, e pequenas variações de tom entre o que é exibido e o produto final podem ocorrer, por se tratar de um processo artesanal.",
+            "As imagens das cadeiras mostradas no site são ilustrativas: elas mostram como a cadeira vai ficar. Cada peça é trançada à mão, sob encomenda, por isso podem ocorrer pequenas variações de cor e de desenho entre a imagem e a cadeira pronta. Modelo, cor, trama e personalização são confirmados com você antes da produção.",
         },
         {
           titulo: "Uso do conteúdo",

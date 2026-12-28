@@ -64,7 +64,7 @@ export async function GET() {
     const descricao =
       (m.descricao?.trim() || `Cadeira de praia ${m.nome}, trançada à mão em corda náutica sobre estrutura de alumínio.`) +
       (desenho ? "" : " Pode levar um nome trançado no encosto.") +
-      " Feita sob encomenda pela SentArte, enviamos para todo o Brasil.";
+      " Feita sob encomenda pela SentArte, enviamos para todo o Brasil. Imagem ilustrativa: as cores e o desenho podem variar um pouco.";
     const tipo = p.grupo === "outros" ? "Cadeiras de praia" : `Cadeiras de praia > ${GRUPOS[p.grupo].titulo}`;
     return ORDEM_TIPOS.map((t) => {
       const preco = precoDoModelo(m, desenho, t);
@@ -73,7 +73,7 @@ export async function GET() {
       const titulo = `Cadeira de praia ${t === "infantil" ? "infantil " : t === "reclinavel" ? "reclinável 8 posições " : ""}${m.nome} trançada à mão`;
       const medidasTxt =
         ` Tamanho ${tamanho.toLowerCase()}: altura ${md.altura}, largura ${md.largura}, profundidade ${md.profundidade}, aguenta ${md.capacidade}.` +
-        (t === "normal" ? "" : " A foto mostra a cadeira normal; o trançado e as cores são os mesmos.");
+        (t === "normal" ? "" : " A imagem mostra a cadeira normal; o trançado e as cores são os mesmos.");
       const linhas = [
         // the normal chair keeps the id it always had (its history in Merchant Center)
         `<g:id>${esc(t === "normal" ? p.slug : `${p.slug}-${t}`)}</g:id>`,

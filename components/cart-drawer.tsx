@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisoImagem } from "@/components/aviso-imagem";
 import { NatalNoCarrinho } from "@/components/natal-atelie";
 import Image from "next/image";
 import Link from "next/link";
@@ -441,6 +442,7 @@ export function CartDrawer({
                 {count} {count === 1 ? "item" : "itens"} no carrinho
               </p>
             )}
+            {qtdCadeiras > 0 ? <AvisoImagem varias className="mt-3" /> : null}
             {podePagar ? (
               <button
                 type="button"
