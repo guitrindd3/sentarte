@@ -18,6 +18,7 @@ import { ConfeteAoComprar, FinalDeNatal } from "@/components/natal-atelie";
 import { FinalDeAnoNovo } from "@/components/ano-novo-praia";
 import { PausaForaDaTela } from "@/components/pausa-fora-da-tela";
 import { CartProvider } from "@/lib/cart-context";
+import { IMAGEM_COMPARTILHAR } from "@/lib/seo";
 import { getContent } from "@/lib/content-store";
 import { SITE_URL } from "@/lib/nav";
 import { formatBRL, TIPOS_CADEIRA } from "@/lib/offer";
@@ -59,6 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: site.nome,
       locale: "pt_BR",
       type: "website",
+      images: [IMAGEM_COMPARTILHAR],
     },
     verification: process.env.GOOGLE_SITE_VERIFICATION
       ? { google: process.env.GOOGLE_SITE_VERIFICATION }
@@ -148,7 +150,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             name: site.nome,
             url: SITE_URL,
             logo: `${SITE_URL}/brand/logo.png`,
-            image: `${SITE_URL}/opengraph-image`,
+            image: `${SITE_URL}${IMAGEM_COMPARTILHAR.url}`,
             description: site.descricao,
             telephone: `+${site.whatsappNumero}`,
             priceRange: `${formatBRL(TIPOS_CADEIRA.infantil.preco)} a ${formatBRL(TIPOS_CADEIRA.reclinavel.precoComNome)}`,

@@ -3,6 +3,17 @@ import { TIPOS_CADEIRA } from "./offer";
 
 const SITE_NOME = "SentArte";
 
+// Link preview (WhatsApp, Instagram) of every page without its own picture: the
+// homepage's opening photo + logo (user 2026-12-28). WhatsApp may crop it to the
+// middle square, so chairs and name sit inside it. New picture = new file name,
+// because WhatsApp keeps the old one by address.
+export const IMAGEM_COMPARTILHAR = {
+  url: "/photos/compartilhar.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Cadeiras de praia SentArte, trançadas à mão, numa varanda",
+};
+
 // Per-page metadata. openGraph is rebuilt in full here because Next merges
 // metadata shallowly: a page's `openGraph` replaces the layout's whole
 // object, so passing only `url` would drop siteName/locale/title.
@@ -31,7 +42,7 @@ export function pageMetadata({
       siteName: SITE_NOME,
       locale: "pt_BR",
       type: "website",
-      ...(imagem ? { images: [{ url: imagem }] } : {}),
+      images: [imagem ? { url: imagem } : IMAGEM_COMPARTILHAR],
     },
     ...(noindex ? { robots: { index: false, follow: true } } : {}),
   };
