@@ -587,6 +587,14 @@
       "texto": "Amei, muito confortável e um design maravilhoso",
       "fotoUrl": "/catalogo/2bf7ba70-de69-42ec-a962-e373528b90d9.jpg",
       "estrelas": 5
+    },
+    {
+      "id": "dep-effa7dc8",
+      "nome": "ADRIANA",
+      "cidade": "Rio de Janeiro",
+      "texto": "Maravilhosa a cara do verão! Ameiiii",
+      "estrelas": 5,
+      "fotoUrl": "/catalogo/ab6ce184-0cb1-4e87-b83c-1c8dda0d715c.jpg"
     }
   ],
   "paginas": {
