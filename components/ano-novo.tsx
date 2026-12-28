@@ -340,15 +340,13 @@ function RelogioDaVirada({ ano }: { ano: number }) {
   const relogio = useRef<SVGSVGElement>(null);
   const hora = useRef<SVGLineElement>(null);
   const minuto = useRef<SVGLineElement>(null);
-  const legenda = useRef<HTMLElement>(null);
   const tela = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const sec = secao.current,
       svg = relogio.current,
-      cv = tela.current,
-      leg = legenda.current;
+      cv = tela.current;
     const ctx = cv?.getContext("2d");
-    if (!sec || !svg || !cv || !ctx || !leg) return;
+    if (!sec || !svg || !cv || !ctx) return;
     const ponteiros = (k: number) => {
       minuto.current?.setAttribute("transform", `rotate(${r1(-30 + 30 * k)} 50 50)`);
       hora.current?.setAttribute("transform", `rotate(${r1(-2.5 + 2.5 * k)} 50 50)`);
@@ -356,7 +354,6 @@ function RelogioDaVirada({ ano }: { ano: number }) {
     if (reduzMovimento()) {
       ponteiros(1);
       sec.classList.add("anonovo-virou");
-      leg.textContent = `Feliz ${ano}!`;
       return;
     }
     type Peca = { x: number; y: number; vx: number; vy: number; g: number; vg: number; w: number; h: number; cor: string; vida: number };
@@ -405,7 +402,6 @@ function RelogioDaVirada({ ano }: { ano: number }) {
           sec.classList.remove("anonovo-virou");
           void sec.offsetWidth;
           sec.classList.remove("anonovo-sem-transicao");
-          leg.textContent = "Contando para a virada…";
         }
         const k = Math.min(1, p / 5000);
         ponteiros(1 - (1 - k) ** 2);
@@ -415,7 +411,6 @@ function RelogioDaVirada({ ano }: { ano: number }) {
           svg.classList.remove("anonovo-bate");
           void svg.getBoundingClientRect();
           svg.classList.add("anonovo-bate");
-          leg.textContent = `Feliz ${ano}!`;
           estourar();
         }
         if (pecas.length) {
@@ -505,8 +500,10 @@ function RelogioDaVirada({ ano }: { ano: number }) {
                 </span>
               ))}
           </span>
-          <small ref={legenda} className="min-h-[1.3em] font-serif text-base italic text-[#8a6a22]">
-            Contando para a virada…
+          {/* both captions share one grid cell, so the block keeps its width when the year turns (2026-12-28: it slid 18 px sideways) */}
+          <small className="anonovo-legenda min-h-[1.3em] font-serif text-base italic text-[#8a6a22]">
+            <span>Contando para a virada…</span>
+            <span>Feliz {ano}!</span>
           </small>
         </div>
       </div>

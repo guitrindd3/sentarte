@@ -322,9 +322,12 @@ html.anonovo-praia .natal-cabecalho { border-bottom-color: #0d1a30; }
 .anonovo-odometro { display: inline-flex; font-size: 40px; line-height: 1; color: #241f1a; }
 .anonovo-janela { display: inline-block; height: 1em; overflow: hidden; color: #a7801f; }
 .anonovo-rolo { display: flex; flex-direction: column; transition: transform 0.8s cubic-bezier(0.45, 1.55, 0.5, 1); }
-.anonovo-rolo > span { display: block; height: 1em; }
+.anonovo-rolo > span { display: block; height: 1em; text-align: center; }
 .anonovo-virou .anonovo-rolo { transform: translateY(-1em); }
 .anonovo-sem-transicao .anonovo-rolo { transition: none; }
+.anonovo-legenda { display: grid; }
+.anonovo-legenda > span { grid-area: 1 / 1; }
+.anonovo-virada:not(.anonovo-virou) .anonovo-legenda > span:last-child, .anonovo-virou .anonovo-legenda > span:first-child { visibility: hidden; }
 @media (min-width: 768px) {
   .anonovo-virada { padding: 32px 16px 28px; }
   .anonovo-relogio { width: 100px; height: 100px; }
