@@ -495,11 +495,19 @@
         {
           "id": "6d9dcf56-a19e-4d1c-9c95-a4079e803679",
           "nome": "Sol Sentarte",
-          "descricao": "",
-          "corA": "#15564C",
-          "corB": "#BD502E",
+          "descricao": "Azul-marinho: cor principal da trama central do encosto e da maior parte do assento.\r\n\r\nAmarelo-mostarda / dourado: cor das laterais do encosto, das bordas do assento e do detalhe do sol em espiral.\r\n\r\nPrata / alumínio escovado: estrutura metálica dobrável.",
+          "corA": "#15564c",
+          "corB": "#bd502e",
           "criadoEm": "2026-12-28T14:00:51.320Z",
-          "grupo": "boho"
+          "grupo": "boho",
+          "inclui": {
+            "bracoMadeira": true
+          },
+          "imagemUrl": "/catalogo/564a6685-63fe-4b01-82d0-d8d8f605d0d5.jpg",
+          "fotosExtras": [
+            "/catalogo/92905f67-b42d-4b8f-bd2a-c400d43493ba.jpg",
+            "/catalogo/2b5f782b-b303-4454-9c33-a3133b44653e.jpg"
+          ]
         }
       ]
     },
