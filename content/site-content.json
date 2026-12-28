@@ -491,6 +491,15 @@
             "/catalogo/32e56d06-228f-4da2-a266-a7ef4417a688.jpg",
             "/catalogo/3d430b1c-d731-4d6d-ae79-937cf0882840.jpg"
           ]
+        },
+        {
+          "id": "6d9dcf56-a19e-4d1c-9c95-a4079e803679",
+          "nome": "Sol Sentarte",
+          "descricao": "",
+          "corA": "#15564C",
+          "corB": "#BD502E",
+          "criadoEm": "2026-12-28T14:00:51.320Z",
+          "grupo": "boho"
         }
       ]
     },
