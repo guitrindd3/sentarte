@@ -509,11 +509,20 @@
         {
           "id": "6fcafd49-8484-4556-8c40-5836741a2977",
           "nome": "Fish dourado",
-          "descricao": "",
-          "corA": "#15564C",
-          "corB": "#BD502E",
+          "descricao": "Leve o charme artesanal e a elegância descontraída do litoral para os seus dias de sol. Produzida manualmente com cordão trançado de polipropileno de alta resistência e acabamento acetinado, esta cadeira combina durabilidade contra a humidade e a maresia com um design exclusivo",
+          "corA": "#15564c",
+          "corB": "#bd502e",
           "criadoEm": "2026-12-28T19:42:57.820Z",
-          "grupo": "desenhos"
+          "grupo": "desenhos",
+          "inclui": {
+            "tasseis": 1,
+            "tasselLado": "esq"
+          },
+          "imagemUrl": "/catalogo/bea6edad-a83a-4032-8dd3-e84f4dbb4f4c.jpg",
+          "fotosExtras": [
+            "/catalogo/b4234ccd-796b-44a6-b986-43132f724a49.jpg",
+            "/catalogo/b0648757-b8ff-4d9d-96ba-79d7e2b90765.jpg"
+          ]
         }
       ]
     },
