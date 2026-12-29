@@ -40,6 +40,8 @@ export type Sugestao = {
   corB: string;
   grupo: string;
   desenho: boolean;
+  /** only sold as the reclinável 8 posições */
+  reclinavel?: boolean;
 };
 
 export function CartDrawer({
@@ -267,7 +269,7 @@ export function CartDrawer({
               <p className="font-serif text-base font-medium text-ink">Combina com o seu pedido</p>
               <ul className="mt-3 grid grid-cols-3 gap-2">
                 {paraSugerir.map((s) => {
-                  const preco = precoCadeira(s.desenho);
+                  const preco = precoCadeira(s.desenho, s.reclinavel ? "reclinavel" : "normal");
                   return (
                     <li key={s.slug} className="flex flex-col border border-line bg-canvas">
                       <Link href={`/cadeira/${s.slug}`} onClick={closeCart} className="relative block aspect-square overflow-hidden">
@@ -281,7 +283,8 @@ export function CartDrawer({
                           data-rastro={`Compre junto: ${s.nome}`}
                           onClick={() =>
                             addItem({
-                              id: `${CATEGORIA_COM_PRECO}:${s.modeloId}`,
+                              id: `${CATEGORIA_COM_PRECO}:${s.modeloId}${s.reclinavel ? ":reclinavel" : ""}`,
+                              tipoCadeira: s.reclinavel ? "reclinavel" : undefined,
                               categoriaSlug: CATEGORIA_COM_PRECO,
                               categoriaTitulo,
                               modeloId: s.modeloId,

@@ -239,7 +239,7 @@ export function ProdutoCompra({
         {/* Step-by-step choices (2026-11-14): size, name, arms, tassel, then the summary. */}
         <div className="space-y-3">
           {e.temPreco ? (
-            <Passo n={++passo} titulo="Escolha o tamanho" extra="preço já com as suas escolhas">
+            <Passo n={++passo} titulo={e.soReclinavel ? "Tamanho" : "Escolha o tamanho"} extra="preço já com as suas escolhas">
               <EscolhaTamanho e={e} />
             </Passo>
           ) : null}

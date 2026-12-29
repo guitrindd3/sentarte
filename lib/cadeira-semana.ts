@@ -13,7 +13,7 @@ import { ANO_NOVO_ATE, anoQueVem, CODIGO_ANO_NOVO, naEpocaDeAnoNovo, PERCENTUAL_
 import { CODIGO_NATAL, NATAL_ATE, naEpocaDeNatal, PERCENTUAL_NATAL } from "./natal";
 import { SITE_URL } from "./nav";
 import { MINIATURAS_EMAIL } from "./fotos-email";
-import { ORDEM_TIPOS, PARCELAS_MAX, PIX_DESCONTO, precoCadeira, precoDoModelo, TIPOS_CADEIRA } from "./offer";
+import { PARCELAS_MAX, PIX_DESCONTO, precoCadeira, precoDoModelo, TIPOS_CADEIRA, tiposDoModelo } from "./offer";
 import { produtosDaLoja, type Grupo, type Produto } from "./produtos";
 import { redis, redisAtivo } from "./redis";
 
@@ -209,7 +209,7 @@ export async function campanhaDaCadeira(p: Produto, cfg: ConfigSemanal, content:
       ? `Oi, {nome}! Ano novo, cadeira nova: ${ano} começa com o pé na areia. A escolhida de hoje é a ${m.nome}.`
       : `Oi, {nome}! A cadeira da vez no Ateliê SentArte é a ${m.nome}.`;
   const fecho = desenho || m.inclui?.nome ? "" : `Quer o nome de alguém trançado no encosto? Escolha "Personalizado" na página dela (+ ${(Math.round((precoCadeira(true) - precoCadeira(false)) * 100) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}).`;
-  const tamanhos = ORDEM_TIPOS.map((tipo) => {
+  const tamanhos = tiposDoModelo(m).map((tipo) => {
     const preco = precoDoModelo(m, desenho, tipo);
     const com = oferta?.percentualUmaCadeira ? Math.round(preco * (1 - oferta.percentualUmaCadeira / 100) * 100) / 100 : null;
     return { rotulo: TIPOS_CADEIRA[tipo].curto, preco, com };

@@ -25,7 +25,7 @@ import { listarColecoes, numerosDasColecoes, situacaoDe, type Colecao } from "./
 import { diaUtil, hojeBR } from "./prazo-entrega";
 import { linkRastreio } from "./rastreio";
 import { SITE_URL } from "./nav";
-import { PARCELAS_MAX, PIX_DESCONTO, PRAZO_PRODUCAO_DIAS_UTEIS, precoDoModelo, TIPOS_CADEIRA, type TipoCadeira } from "./offer";
+import { PARCELAS_MAX, PIX_DESCONTO, PRAZO_PRODUCAO_DIAS_UTEIS, precoDoModelo, TIPOS_CADEIRA, tiposDoModelo, type TipoCadeira } from "./offer";
 import { produtosDaLoja, type Produto } from "./produtos";
 import { redis, redisAtivo } from "./redis";
 
@@ -970,7 +970,7 @@ export function campanhaTimeCampeao(p: Produto, campeonato: string) {
   const desenho = grupoDoModelo(p.base) === "desenhos";
   const link = `${SITE_URL}/cadeira/${p.slug}?l={ficha}`;
   const foto = MINIATURAS_EMAIL.has(p.slug) ? `${SITE_URL}/email/${p.slug}.jpg` : p.base.imagemUrl ? abs(p.base.imagemUrl) : "";
-  const tamanhos = (["infantil", "normal", "reclinavel"] as TipoCadeira[])
+  const tamanhos = tiposDoModelo(p.base)
     .map((t) => `<td width="33%" align="center" style="padding:10px 4px;border:1px solid #e6dcc8;border-radius:10px;font-size:13px"><strong>${TIPOS_CADEIRA[t].curto}</strong><br>${brl(precoDoModelo(p.base, desenho, t))}</td>`)
     .join('<td width="6"></td>');
   const assunto = `🏆 ${time} campeão${campeonato ? ` ${campeonato}` : ""}! Comemore na praia`;
@@ -980,7 +980,7 @@ export function campanhaTimeCampeao(p: Produto, campeonato: string) {
       paragrafo(`Oi, {nome}! Que festa! Para comemorar o título do ${esc(time)} o verão inteiro, a cadeira do time trançada à mão, com o escudo e as cores, e se quiser com o seu nome no encosto.`) +
         (foto ? `<a href="${link}"><img src="${esc(foto)}" alt="Cadeira ${esc(time)}" width="420" style="display:block;margin:6px auto 14px;width:100%;max-width:420px;height:auto;border-radius:12px;border:0"></a>` : "") +
         `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>${tamanhos}</tr></table>` +
-        paragrafo("Tem também a infantil, para a torcida mirim, e a reclinável de 8 posições para ver o jogo deitado.", "font-size:14px;color:#5c584f") +
+        (p.base.inclui?.reclinavel ? "" : paragrafo("Tem também a infantil, para a torcida mirim, e a reclinável de 8 posições para ver o jogo deitado.", "font-size:14px;color:#5c584f")) +
         botao(`Quero a do ${time}`, link)
     );
   const html = envelope({ assunto, previa: `A cadeira do ${time}, trançada à mão, para comemorar o título.`, corpo, sair: "{sair}" });
@@ -1090,7 +1090,7 @@ export function emailAindaPensando(a: Pick<Assinante, "email" | "nome">, p: Prod
   const link = `${SITE_URL}/cadeira/${p.slug}?l=${ficha}`;
   const desenho = grupoDoModelo(p.base) === "desenhos";
   const foto = MINIATURAS_EMAIL.has(p.slug) ? `${SITE_URL}/email/${p.slug}.jpg` : p.base.imagemUrl ? abs(p.base.imagemUrl) : "";
-  const tamanhos = (["infantil", "normal", "reclinavel"] as TipoCadeira[])
+  const tamanhos = tiposDoModelo(p.base)
     .map((t) => `<td width="33%" align="center" style="padding:10px 4px;border:1px solid #e6dcc8;border-radius:10px;font-size:13px"><strong>${TIPOS_CADEIRA[t].curto}</strong><br>${brl(precoDoModelo(p.base, desenho, t))}</td>`)
     .join('<td width="6"></td>');
   const fotosClientes = content.depoimentos
@@ -1104,7 +1104,7 @@ export function emailAindaPensando(a: Pick<Assinante, "email" | "nome">, p: Prod
       paragrafo(`Oi${nome ? `, ${esc(nome)}` : ""}! Vimos que você voltou algumas vezes para olhar essa cadeira. A gente entende, é uma escolha que vai com você para muitos verões. Separamos o que costuma ajudar a decidir:`) +
       (foto ? `<a href="${link}"><img src="${esc(foto)}" alt="${esc(cadeira)}" width="420" style="display:block;margin:6px auto 14px;width:100%;max-width:420px;height:auto;border-radius:12px;border:0"></a>` : "") +
       `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>${tamanhos}</tr></table>` +
-      pergunta("Qual tamanho escolher?", "A normal serve a maioria dos adultos; a reclinável tem 8 posições para deitar de verdade; a infantil é do tamanho das crianças. As medidas estão na página.") +
+      (p.base.inclui?.reclinavel ? pergunta("Qual é o tamanho?", "Ela é a reclinável, com 8 posições para deitar de verdade. As medidas estão na página.") : pergunta("Qual tamanho escolher?", "A normal serve a maioria dos adultos; a reclinável tem 8 posições para deitar de verdade; a infantil é do tamanho das crianças. As medidas estão na página.")) +
       pergunta("Quanto é o frete e quando chega?", "Coloque o seu CEP na página da cadeira: aparece na hora o valor e o dia que ela chega.") +
       pergunta("Quanto tempo para ficar pronta?", `Trançamos à mão em até ${PRAZO_PRODUCAO_DIAS_UTEIS} dias úteis, e você acompanha cada etapa pelo site.`) +
       pergunta("Como posso pagar?", `No Pix com ${Math.round(PIX_DESCONTO * 100)}% de desconto, ou em até ${PARCELAS_MAX}x no cartão.`) +
@@ -1116,7 +1116,7 @@ export function emailAindaPensando(a: Pick<Assinante, "email" | "nome">, p: Prod
   const texto = [
     `Oi${nome ? `, ${nome}` : ""}! Ainda pensando na ${cadeira}?`,
     "",
-    `Infantil ${brl(precoDoModelo(p.base, desenho, "infantil"))} · Normal ${brl(precoDoModelo(p.base, desenho, "normal"))} · Reclinável ${brl(precoDoModelo(p.base, desenho, "reclinavel"))}`,
+    tiposDoModelo(p.base).map((t) => `${TIPOS_CADEIRA[t].curto} ${brl(precoDoModelo(p.base, desenho, t))}`).join(" · "),
     "Frete e data de chegada: coloque o seu CEP na página da cadeira.",
     `Feita à mão em até ${PRAZO_PRODUCAO_DIAS_UTEIS} dias úteis. Pix com ${Math.round(PIX_DESCONTO * 100)}% de desconto ou até ${PARCELAS_MAX}x no cartão.`,
     "",

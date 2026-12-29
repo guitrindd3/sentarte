@@ -4,7 +4,7 @@ import { hojeBR, naBlackFriday } from "@/lib/black-friday";
 import { grupoDoModelo } from "@/lib/grupos";
 import { SITE_URL } from "@/lib/nav";
 import { MEDIDAS_CADEIRAS } from "@/lib/medidas";
-import { ORDEM_TIPOS, precoDoModelo, TIPOS_CADEIRA, urlComTamanho, type TipoCadeira } from "@/lib/offer";
+import { ORDEM_TIPOS, precoDoModelo, TIPOS_CADEIRA, tiposDoModelo, urlComTamanho, type TipoCadeira } from "@/lib/offer";
 import { GRUPOS, produtosDaLoja } from "@/lib/produtos";
 import { PREPARO_FEED, freteDoFeed, linhasDeFrete } from "@/lib/frete-google";
 
@@ -66,14 +66,14 @@ export async function GET() {
       (desenho ? "" : " Pode levar um nome trançado no encosto.") +
       " Feita sob encomenda pela SentArte, enviamos para todo o Brasil. Imagem ilustrativa: as cores e o desenho podem variar um pouco.";
     const tipo = p.grupo === "outros" ? "Cadeiras de praia" : `Cadeiras de praia > ${GRUPOS[p.grupo].titulo}`;
-    return ORDEM_TIPOS.map((t) => {
+    return tiposDoModelo(m).map((t) => {
       const preco = precoDoModelo(m, desenho, t);
       const md = medidas[t];
       const tamanho = TIPOS_CADEIRA[t].curto;
       const titulo = `Cadeira de praia ${t === "infantil" ? "infantil " : t === "reclinavel" ? "reclinável 8 posições " : ""}${m.nome} trançada à mão`;
       const medidasTxt =
         ` Tamanho ${tamanho.toLowerCase()}: altura ${md.altura}, largura ${md.largura}, profundidade ${md.profundidade}, aguenta ${md.capacidade}.` +
-        (t === "normal" ? "" : " A imagem mostra a cadeira normal; o trançado e as cores são os mesmos.");
+        (t === "normal" || m.inclui?.reclinavel ? "" : " A imagem mostra a cadeira normal; o trançado e as cores são os mesmos.");
       const linhas = [
         // the normal chair keeps the id it always had (its history in Merchant Center)
         `<g:id>${esc(t === "normal" ? p.slug : `${p.slug}-${t}`)}</g:id>`,

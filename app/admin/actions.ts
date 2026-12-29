@@ -374,6 +374,7 @@ export async function updateModeloAction(categoriaId: string, modeloId: string, 
         ...(tasseis && cor ? { tasselCor: cor } : {}),
         ...(tasseis === 1 ? { tasselLado: formData.get("incluiTasselLado") === "esq" ? ("esq" as const) : ("dir" as const) } : {}),
         ...(formData.get("incluiMadeira") === "on" ? { bracoMadeira: true } : {}),
+        ...(formData.get("incluiReclinavel") === "on" ? { reclinavel: true } : {}),
       };
       if (Object.keys(inclui).length) modelo.inclui = inclui;
       else delete modelo.inclui;

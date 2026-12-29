@@ -6,8 +6,6 @@ import {
   BRACO_MADEIRA,
   formatBRL,
   PARCELAS_MAX,
-  PRECO_CADEIRA,
-  PRECO_CADEIRA_COM_NOME,
   precoCadeira,
   precoPix,
   rotulosInclui,
@@ -59,6 +57,7 @@ export function PreviaCadeira({
               tasselCor: s("incluiTasselCor").trim() || undefined,
               tasselLado: s("incluiTasselLado") === "esq" ? "esq" : "dir",
               bracoMadeira: fd.get("incluiMadeira") === "on",
+              reclinavel: fd.get("incluiReclinavel") === "on",
             }
           : {},
       });
@@ -76,12 +75,13 @@ export function PreviaCadeira({
 
   const i = e.inclui;
   const comNome = desenho || Boolean(i.nome);
-  const preco = precoCadeira(comNome, "normal", Boolean(i.bracoMadeira), i.tasseis ?? 0);
+  const tipo = i.reclinavel ? "reclinavel" : "normal";
+  const preco = precoCadeira(comNome, tipo, Boolean(i.bracoMadeira), i.tasseis ?? 0);
   const vemCom = rotulosInclui(i);
   const linhas = [
-    { t: comNome ? "Cadeira com nome" : "Cadeira", v: comNome ? PRECO_CADEIRA_COM_NOME : PRECO_CADEIRA },
+    { t: `${i.reclinavel ? "Reclinável" : "Cadeira"}${comNome ? " com nome" : ""}`, v: precoCadeira(comNome, tipo) },
     ...(i.tasseis ? [{ t: `${i.tasseis} tassel${i.tasseis > 1 ? "s" : ""}`, v: i.tasseis * TASSEL_PRECO }] : []),
-    ...(i.bracoMadeira ? [{ t: "Braço de madeira", v: BRACO_MADEIRA.normal }] : []),
+    ...(i.bracoMadeira ? [{ t: "Braço de madeira", v: BRACO_MADEIRA[tipo] }] : []),
   ];
 
   return (

@@ -13,7 +13,7 @@ import { ProdutoCompra } from "@/components/produto-compra";
 import { WeavePattern } from "@/components/weave-pattern";
 import { getContent } from "@/lib/content-store";
 import { SITE_URL } from "@/lib/nav";
-import { formatBRL, ORDEM_TIPOS, precoDoModelo, precoPix, TIPOS_CADEIRA, urlComTamanho, type TipoCadeira } from "@/lib/offer";
+import { formatBRL, precoDoModelo, precoPix, TIPOS_CADEIRA, tipoDoModelo, tiposDoModelo, urlComTamanho, type TipoCadeira } from "@/lib/offer";
 import { acharProduto, GRUPOS, produtosDaLoja, relacionados, type Produto } from "@/lib/produtos";
 import { pageMetadata } from "@/lib/seo";
 import { TextoRico, textoSimples } from "@/components/texto-rico";
@@ -32,9 +32,10 @@ function titulo(p: Produto) {
 }
 
 /** Canonical stays /cadeira/<slug> for every size; the price is the size's own. */
-export async function metadataDaCadeira(slug: string, tipo: TipoCadeira = "normal"): Promise<Metadata> {
+export async function metadataDaCadeira(slug: string, tipoPedido: TipoCadeira = "normal"): Promise<Metadata> {
   const p = acharProduto(await getContent(), slug);
   if (!p) return {};
+  const tipo = tipoDoModelo(p.base, tipoPedido);
   const preco = precoDoModelo(p.base, ehDesenho(p), tipo);
   return pageMetadata({
     title: tipo === "normal" ? titulo(p) : `${titulo(p)} · ${TIPOS_CADEIRA[tipo].curto}`,
@@ -87,7 +88,7 @@ export async function PaginaCadeira({ slug, tipoInicial = "normal" }: { slug: st
           url,
           productGroupID: p.slug,
           variesBy: ["https://schema.org/size"],
-          hasVariant: ORDEM_TIPOS.map((t) => ({
+          hasVariant: tiposDoModelo(p.base).map((t) => ({
             "@type": "Product",
             sku: t === "normal" ? p.slug : `${p.slug}-${t}`,
             name: `${titulo(p)} · ${TIPOS_CADEIRA[t].curto}`,

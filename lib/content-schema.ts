@@ -47,6 +47,11 @@ export type ModeloInclui = {
   /** With one tassel: the side, as seen from the front. */
   tasselLado?: "esq" | "dir";
   bracoMadeira?: boolean;
+  /**
+   * The chair is only made as the reclinável 8 posições (user 2026-12-29, Sereia
+   * arco-íris): no size choice, always at that size's price. See tiposDoModelo.
+   */
+  reclinavel?: boolean;
 };
 
 export type Categoria = {

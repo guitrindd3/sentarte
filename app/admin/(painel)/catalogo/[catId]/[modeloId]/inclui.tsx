@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { ModeloInclui } from "@/lib/content-schema";
-import { BRACO_MADEIRA, formatBRL, PRECO_CADEIRA, PRECO_CADEIRA_COM_NOME, TASSEL_PRECO } from "@/lib/offer";
+import { BRACO_MADEIRA, formatBRL, PRECO_CADEIRA, PRECO_CADEIRA_COM_NOME, TASSEL_PRECO, TIPOS_CADEIRA } from "@/lib/offer";
 
 /**
  * "O que vem nesta cadeira" (user 2026-11-03: chairs uploaded with a name or
@@ -14,11 +14,23 @@ export function CampoInclui({ inicial }: { inicial?: ModeloInclui }) {
   const [nome, setNome] = useState(Boolean(inicial?.nome));
   const [tasseis, setTasseis] = useState<0 | 1 | 2>(inicial?.tasseis ?? 0);
   const [madeira, setMadeira] = useState(Boolean(inicial?.bracoMadeira));
+  const [reclinavel, setReclinavel] = useState(Boolean(inicial?.reclinavel));
   const extraNome = PRECO_CADEIRA_COM_NOME - PRECO_CADEIRA;
 
   return (
     <div className="space-y-3">
       <input type="hidden" name="incluiCampos" value="1" />
+
+      <div data-rotulo="Só reclinável">
+        <Opcao
+          ativo={reclinavel}
+          titulo="Só reclinável (8 posições)"
+          detalhe="Marque se esta cadeira só existe na reclinável. O site tira a infantil e a normal e cobra sempre o valor da reclinável."
+          preco={`${formatBRL(TIPOS_CADEIRA.reclinavel.preco)}`}
+        >
+          <input type="checkbox" name="incluiReclinavel" checked={reclinavel} onChange={(e) => setReclinavel(e.target.checked)} className="peer sr-only" />
+        </Opcao>
+      </div>
 
       <div data-rotulo="Nome trançado">
         <Opcao
@@ -85,7 +97,7 @@ export function CampoInclui({ inicial }: { inicial?: ModeloInclui }) {
           ativo={madeira}
           titulo="Braço de madeira"
           detalhe="No lugar do braço padrão."
-          preco={`+${formatBRL(BRACO_MADEIRA.normal)}`}
+          preco={`+${formatBRL(BRACO_MADEIRA[reclinavel ? "reclinavel" : "normal"])}`}
         >
           <input type="checkbox" name="incluiMadeira" checked={madeira} onChange={(e) => setMadeira(e.target.checked)} className="peer sr-only" />
         </Opcao>

@@ -66,6 +66,8 @@ export function ModeloCard({
     inclui,
     nomeIncluso,
     madeiraInclusa,
+    tipo,
+    soReclinavel,
   } = useEscolhaModelo({ modelo, personalizado, categoria, categoriaSlug });
   const bf = useBlackFriday();
   const precoBf = precoBlackFriday(preco, bf);
@@ -186,6 +188,7 @@ export function ModeloCard({
           </p>
         ) : null}
 
+        {soReclinavel ? <p className="mt-1.5 text-xs text-ink">Reclinável, 8 posições</p> : null}
         {rotulosInclui(inclui).length ? (
           <p className="mt-1.5 text-xs text-ink">
             <span className="text-ink-soft">Vem com: </span>
@@ -214,7 +217,7 @@ export function ModeloCard({
           </div>
         ) : null}
 
-        {temPreco && !madeiraInclusa ? <OpcaoBraco madeira={madeira} onChange={setMadeira} compacto /> : null}
+        {temPreco && !madeiraInclusa ? <OpcaoBraco madeira={madeira} onChange={setMadeira} tipo={tipo} compacto /> : null}
 
         {wantsNome ? (
           <label className="mt-2 block">

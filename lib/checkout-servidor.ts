@@ -108,6 +108,7 @@ export async function prepararPedido(corpo: CorpoPedido) {
     const inc = cadeirasDoSite.find((m) => m.nome === item.modeloNome)?.inclui;
     if (!inc) continue;
     if (inc.nome) comNome.add(item.modeloNome);
+    if (inc.reclinavel) item.tipoCadeira = "reclinavel";
     if (inc.bracoMadeira) item.bracoMadeira = true;
     if (inc.tasseis && quantosTasseis(item) < inc.tasseis) {
       item.tassel = item.tassel ?? (inc.tasselCor?.trim() || "igual ao da foto");

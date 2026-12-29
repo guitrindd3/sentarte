@@ -303,6 +303,9 @@
           "corA": "#E85A97",
           "corB": "#F5A83C",
           "imagemUrl": "/catalogo/sereia-arco-iris.jpg",
+          "inclui": {
+            "reclinavel": true
+          },
           "criadoEm": "2026-10-02T15:39:15.000Z"
         },
         {

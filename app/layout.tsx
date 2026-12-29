@@ -85,6 +85,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     corB: p.base.corB,
     grupo: p.grupo,
     desenho: p.grupo === "desenhos",
+    reclinavel: Boolean(p.base.inclui?.reclinavel),
   }));
   // Top strip calendar (lib/faixas-calendario.ts): dates worked out every year, texts from Páginas.
   const faixasTopo = textosDaPagina(paginas, "natal");
@@ -109,7 +110,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${display.variable} ${body.variable} h-full`}>
       <body className="flex min-h-full flex-col font-sans antialiased">
-        <CartProvider>
+        <CartProvider soReclinaveis={sugestoes.filter((s) => s.reclinavel).map((s) => s.nome)}>
           <ForaDoAdmin>
             {faixas.length || textoBf ? (
               <FaixaNatal

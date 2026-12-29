@@ -75,8 +75,8 @@ export function EscolhaTamanho({ e }: { e: Escolha }) {
   const m = MEDIDAS[e.tipo];
   return (
     <>
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tamanho da cadeira">
-        {ORDEM_TIPOS.map((t) => {
+      <div className={`grid gap-2 ${e.soReclinavel ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-3"}`} role="radiogroup" aria-label="Tamanho da cadeira">
+        {(e.soReclinavel ? (["reclinavel"] as const) : ORDEM_TIPOS).map((t) => {
           const on = e.tipo === t;
           const preco = e.precoNoTipo(t);
           const final = precoBlackFriday(preco, bf) ?? preco;
@@ -110,7 +110,7 @@ export function EscolhaTamanho({ e }: { e: Escolha }) {
       <p className="mt-2 text-xs leading-relaxed text-ink-soft">
         <span className="font-medium text-ink">{TIPOS_CADEIRA[e.tipo].rotulo}:</span> altura {m.altura}, largura {m.largura}, profundidade {m.profundidade}, aguenta {m.capacidade}
         {m.peso ? `, pesa ${m.peso}` : ""}.
-        {e.tipo !== "normal" ? " A imagem mostra a cadeira normal; na " + NOME_CURTO[e.tipo].nome.toLowerCase() + " o trançado e as cores são os mesmos." : ""}
+        {e.soReclinavel ? " Este modelo é feito só na reclinável." : e.tipo !== "normal" ? " A imagem mostra a cadeira normal; na " + NOME_CURTO[e.tipo].nome.toLowerCase() + " o trançado e as cores são os mesmos." : ""}
       </p>
     </>
   );

@@ -73,10 +73,15 @@ export function rotuloTipoDoItem(i: { tipoCadeira?: TipoCadeira; modeloNome?: st
   return TIPOS_CADEIRA[i.tipoCadeira]?.curto ?? "";
 }
 
+/** Sizes a catalog chair is sold in: all of them, or only the reclinável (Modelo.inclui.reclinavel, user 2026-12-29). */
+export const tiposDoModelo = (m: { inclui?: { reclinavel?: boolean } }): TipoCadeira[] => (m.inclui?.reclinavel ? ["reclinavel"] : ORDEM_TIPOS);
+/** The size asked for, or the only one the chair is sold in. */
+export const tipoDoModelo = (m: { inclui?: { reclinavel?: boolean } }, pedido: TipoCadeira = "normal"): TipoCadeira => (m.inclui?.reclinavel ? "reclinavel" : pedido);
+
 /** Fixed price of a catalog chair, counting what it comes with (Modelo.inclui). */
-export function precoDoModelo(m: { inclui?: { nome?: boolean; tasseis?: 1 | 2; bracoMadeira?: boolean } }, desenho = false, tipo: TipoCadeira = "normal") {
+export function precoDoModelo(m: { inclui?: { nome?: boolean; tasseis?: 1 | 2; bracoMadeira?: boolean; reclinavel?: boolean } }, desenho = false, tipo: TipoCadeira = "normal") {
   const i = m.inclui;
-  return precoCadeira(desenho || Boolean(i?.nome), tipo, Boolean(i?.bracoMadeira), i?.tasseis ?? 0);
+  return precoCadeira(desenho || Boolean(i?.nome), tipoDoModelo(m, tipo), Boolean(i?.bracoMadeira), i?.tasseis ?? 0);
 }
 
 /** "2 tassels vinho · braço de madeira · nome do cliente" — what a catalog chair comes with. */

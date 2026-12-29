@@ -51,7 +51,7 @@ export function pageMetadata({
 // schema.org ItemList of chair Products (with the fixed chair price), so
 // catalog pages can show up with price info in search results.
 export function chairListJsonLd(
-  modelos: { nome: string; descricao: string; imagemUrl?: string }[],
+  modelos: { nome: string; descricao: string; imagemUrl?: string; inclui?: { reclinavel?: boolean } }[],
   { soPersonalizada = false }: { soPersonalizada?: boolean } = {}
 ) {
   return {
@@ -69,9 +69,9 @@ export function chairListJsonLd(
         offers: {
           "@type": "AggregateOffer",
           // infantil to reclinável 8 posições (every chair comes in the three sizes)
-          lowPrice: (soPersonalizada ? TIPOS_CADEIRA.infantil.precoComNome : TIPOS_CADEIRA.infantil.preco).toFixed(2),
+          lowPrice: TIPOS_CADEIRA[m.inclui?.reclinavel ? "reclinavel" : "infantil"][soPersonalizada ? "precoComNome" : "preco"].toFixed(2),
           highPrice: TIPOS_CADEIRA.reclinavel.precoComNome.toFixed(2),
-          offerCount: soPersonalizada ? 3 : 6,
+          offerCount: (soPersonalizada ? 1 : 2) * (m.inclui?.reclinavel ? 1 : 3),
           priceCurrency: "BRL",
           availability: "https://schema.org/MadeToOrder",
         },

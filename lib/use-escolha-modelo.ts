@@ -42,7 +42,10 @@ export function useEscolhaModelo({
   const madeira = madeiraEscolha || madeiraInclusa;
   const setMadeira = (m: boolean) => setMadeiraEscolha(m);
   // Chair size + tassels on every catalog chair (user 2026-11-14: "infantil, normal ou 8 posições… tassel, braço de madeira").
-  const [tipo, setTipoEscolha] = useState<TipoCadeira>(tipoInicial);
+  const [tipoEscolha, setTipoEscolha] = useState<TipoCadeira>(tipoInicial);
+  // chairs only made as reclinável: whatever the link or the state says, that's the size
+  const soReclinavel = Boolean(inclui?.reclinavel);
+  const tipo: TipoCadeira = soReclinavel ? "reclinavel" : tipoEscolha;
   // read after mount: the page is pre-rendered (same HTML for every size)
   useEffect(() => {
     if (!tamanhoNaUrl) return;
@@ -51,6 +54,7 @@ export function useEscolhaModelo({
     if (t) setTipoEscolha(t);
   }, [tamanhoNaUrl]);
   const setTipo = (t: TipoCadeira) => {
+    if (soReclinavel) return;
     setTipoEscolha(t);
     if (!tamanhoNaUrl) return;
     const url = new URL(window.location.href);
@@ -157,6 +161,8 @@ export function useEscolhaModelo({
     madeira,
     setMadeira,
     tipo,
+    /** only sold as the reclinável 8 posições: no size choice */
+    soReclinavel,
     setTipo,
     precoNoTipo,
     /** the chair comes with tassels (admin): no tassel choice */

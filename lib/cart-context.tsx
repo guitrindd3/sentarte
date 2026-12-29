@@ -2,7 +2,7 @@
 
 import { lerFicha } from "./ficha-lista";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { TipoCadeira } from "./offer";
+import { CATEGORIA_COM_PRECO, type TipoCadeira } from "./offer";
 import { rastrear } from "./rastro";
 
 export type CartItem = {
@@ -53,11 +53,18 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 const STORAGE_KEY = "sentarte-cart";
 
-export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
+export function CartProvider({ children, soReclinaveis = [] }: { children: ReactNode; soReclinaveis?: string[] }) {
+  const [guardados, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [etapa, setEtapa] = useState<"carrinho" | "entrega">("carrinho");
   const [hydrated, setHydrated] = useState(false);
+  // Chairs only made as the reclinável (2026-12-29): carts saved before that show
+  // the size and price the checkout will charge (lib/checkout-servidor.ts).
+  const nomes = soReclinaveis.join("|");
+  const items = useMemo(() => {
+    const so = new Set(nomes.split("|"));
+    return guardados.map((i) => (i.categoriaSlug === CATEGORIA_COM_PRECO && i.tipoCadeira !== "reclinavel" && so.has(i.modeloNome) ? { ...i, tipoCadeira: "reclinavel" as const } : i));
+  }, [guardados, nomes]);
 
   useEffect(() => {
     // One-time sync from an external system (localStorage) on mount — SSR
