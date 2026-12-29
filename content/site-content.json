@@ -530,11 +530,15 @@
         {
           "id": "3fae754d-d1d6-48e2-b0f1-0ab8f71636d6",
           "nome": "Rock",
-          "descricao": "",
-          "corA": "#15564C",
-          "corB": "#BD502E",
+          "descricao": "Feita à mão em macramé com cordão de polipropileno (vermelho, azul-marinho e branco) e estrutura dobrável em alumínio escovado. Leve, resistente à água e ao sol, com estampa exclusiva no encosto e assento geométrico. Ideal para curtir a praia ou a piscina com estilo e atitude!",
+          "corA": "#15564c",
+          "corB": "#bd502e",
           "criadoEm": "2026-12-29T18:56:22.104Z",
-          "grupo": "desenhos"
+          "grupo": "desenhos",
+          "imagemUrl": "/catalogo/94cc581e-7c7a-470c-ba11-0f2a4853b93c.jpg",
+          "fotosExtras": [
+            "/catalogo/b64fce05-efdd-451d-9f15-28ecf077f3a0.jpg"
+          ]
         }
       ]
     },
