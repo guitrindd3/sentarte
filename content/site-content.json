@@ -526,6 +526,15 @@
             "/catalogo/b4234ccd-796b-44a6-b986-43132f724a49.jpg",
             "/catalogo/b0648757-b8ff-4d9d-96ba-79d7e2b90765.jpg"
           ]
+        },
+        {
+          "id": "3fae754d-d1d6-48e2-b0f1-0ab8f71636d6",
+          "nome": "Rock",
+          "descricao": "",
+          "corA": "#15564C",
+          "corB": "#BD502E",
+          "criadoEm": "2026-12-29T18:56:22.104Z",
+          "grupo": "desenhos"
         }
       ]
     },
