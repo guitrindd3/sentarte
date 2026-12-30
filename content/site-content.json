@@ -460,13 +460,11 @@
           "corA": "#15564c",
           "corB": "#bd502e",
           "grupo": "times",
-          "imagemUrl": "/catalogo/b4b1007f-d3fa-4a41-aa54-8fbbf2b5d1da.jpg",
-          "variantes": [
-            "/catalogo/45e89a04-d70d-4220-85af-c700a9d3879f.jpg",
-            "/catalogo/6f0dc359-d80b-4a43-bcbb-1a10fe0a2b97.jpg",
-            "/catalogo/99a70967-8438-49c4-9aca-30d5c5d206c2.jpg"
-          ],
-          "criadoEm": "2026-11-20T21:20:50.000Z"
+          "imagemUrl": "/catalogo/c073af1d-1c12-4734-970d-07d076645d52.jpg",
+          "criadoEm": "2026-11-20T21:20:50.000Z",
+          "fotosExtras": [
+            "/catalogo/965204d9-d866-4257-93c5-2fa969115a7d.jpg"
+          ]
         },
         {
           "id": "c4232ea4-b7e4-4472-a92b-068c61e29d3f",
