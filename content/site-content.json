@@ -537,6 +537,15 @@
           "fotosExtras": [
             "/catalogo/b64fce05-efdd-451d-9f15-28ecf077f3a0.jpg"
           ]
+        },
+        {
+          "id": "1dbca964-f588-4fde-a49f-165359fa8cd1",
+          "nome": "Mengão",
+          "descricao": "",
+          "corA": "#15564C",
+          "corB": "#BD502E",
+          "criadoEm": "2026-12-30T16:47:08.295Z",
+          "grupo": "times"
         }
       ]
     },
