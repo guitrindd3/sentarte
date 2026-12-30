@@ -6,6 +6,7 @@ import { NatalNoCabecalho } from "@/components/natal-atelie";
 import { AnoNovoNoCabecalho } from "@/components/ano-novo-praia";
 import { VIDEO_MONTE_SUA_CADEIRA, POSTER_MONTE_SUA_CADEIRA } from "@/components/cover-link-card";
 import { ChairBuilder } from "@/components/chair-builder";
+import { CartelaDeFios } from "@/components/cartela-fios";
 import { AvisoBlackFriday } from "@/components/aviso-black-friday";
 import { getContent } from "@/lib/content-store";
 import { TextoRico, textoSimples } from "@/components/texto-rico";
@@ -61,6 +62,7 @@ export default async function PersonalizarPage() {
       <section className="mx-auto max-w-6xl px-6 py-14">
         <AvisoBlackFriday />
         <ChairBuilder whatsappNumero={content.site.whatsappNumero} tramas={content.tramas} />
+        <CartelaDeFios className="mt-16" />
       </section>
     </>
   );

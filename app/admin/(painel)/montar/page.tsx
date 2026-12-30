@@ -1,4 +1,5 @@
 import { ChairBuilder } from "@/components/chair-builder";
+import { CartelaDeFios } from "@/components/cartela-fios";
 import { getAdminContent } from "@/lib/content-store";
 
 // "Montar e publicar" (2026-10-19, user: "fazer uma trama e escolher mandar
@@ -19,6 +20,7 @@ export default async function Montar() {
       <div className="rounded-2xl border border-line/70 bg-canvas p-3 sm:p-6">
         <ChairBuilder whatsappNumero={content.site.whatsappNumero} painel tramas={content.tramas} />
       </div>
+      <CartelaDeFios comCodigo className="rounded-2xl border border-line/70 bg-paper p-4 sm:p-6" />
     </div>
   );
 }

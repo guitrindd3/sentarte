@@ -204,6 +204,10 @@ const MARGEM_LADO = 14;
 /** Size of one "woven cell" of the backrest pattern, in source pixels. */
 const CELULA = 7;
 
+/** Row where the lying thread changes color (`sentidoCores`): the middle of the
+ * pattern area, on a cell edge so no stitch is cut in two. */
+const MEIO_DEITADO_Y = ENCOSTO.y0 + MARGEM_TOPO + CELULA * Math.round((ENCOSTO.y1 - ENCOSTO.y0 - MARGEM_TOPO - MARGEM_BASE) / 2 / CELULA);
+
 export type Opcoes = {
   /** Chair type (infantil / reclinável); the picture is the same, only the order changes. */
   tipo?: "infantil" | "reclinavel";
@@ -217,6 +221,11 @@ export type Opcoes = {
   /** Three-color chairs: the main (vertical) thread is split down the
    * middle — left half corA, right half corC (user 2026-09-30). */
   corC?: string;
+  /** Three colors on the lying (horizontal) thread instead (2026-12-30, admin
+   * builder): it becomes the main one — corA on the top half, corC below,
+   * side straps included, and the seat in corC — while the standing thread
+   * (corB) makes the figure and the exposed bands. Needs corC. */
+  sentidoCores?: "horizontal";
   /** Weave shape size, 0.35-1 of the name area, and where its center sits
    * (0-1, like the name) — so a smaller shape and a name both fit. */
   escalaForma?: number;
@@ -1396,6 +1405,7 @@ export function pintarCadeira(foto: ImageData, saida: ImageData, op: Opcoes) {
   const B = hexRgb(op.corB);
   // Right half of the main thread (three-color chairs); same as A otherwise.
   const C = op.corC ? hexRgb(op.corC) : A;
+  const deitado = op.sentidoCores === "horizontal" && Boolean(op.corC);
   const pinta = (i: number, cor: [number, number, number], s: number) => {
     out[i] = Math.min(255, cor[0] * s);
     out[i + 1] = Math.min(255, cor[1] * s);
@@ -1452,7 +1462,19 @@ export function pintarCadeira(foto: ImageData, saida: ImageData, op: Opcoes) {
         if (nome.mascara[k]) detalhe = true;
         else if (nome.contorno[k]) detalhe = false;
       }
-      pinta(i, detalhe ? B : lx >= w / 2 ? C : A, sombraEscuro(brilho(i)));
+      // the lying thread: same photo strands, read turned 90 degrees
+      const emPe = !deitado || detalhe || ly < MARGEM_TOPO || ly >= h - MARGEM_BASE;
+      const iLuz = emPe ? i : (Math.round(240 + lx * 0.9) * IMG_W + Math.round(126 + (ly - MARGEM_TOPO) * 0.9)) * 4;
+      const fundo = deitado
+        ? ly < MARGEM_TOPO || ly >= h - MARGEM_BASE
+          ? B // bands where only the standing thread shows
+          : y < MEIO_DEITADO_Y
+            ? A
+            : C
+        : lx >= w / 2
+          ? C
+          : A;
+      pinta(i, detalhe ? B : fundo, sombraEscuro(brilho(iLuz)));
     }
   }
 
@@ -1462,7 +1484,7 @@ export function pintarCadeira(foto: ImageData, saida: ImageData, op: Opcoes) {
       for (let x = r.x0; x < r.x1; x++) {
         const i = (y * IMG_W + x) * 4;
         const l = brilho(i);
-        if (l > 120 && saturacao(i) < 45) pinta(i, B, sombraClaro(l));
+        if (l > 120 && saturacao(i) < 45) pinta(i, deitado ? (y < MEIO_DEITADO_Y ? A : C) : B, sombraClaro(l));
       }
     }
   }
@@ -1486,9 +1508,10 @@ export function pintarCadeira(foto: ImageData, saida: ImageData, op: Opcoes) {
       const i = (y * IMG_W + x) * 4;
       const l = brilho(i);
       if (saturacao(i) > 60 || l > 140) continue; // floor/pool through the gaps
-      const P = x >= ASSENTO_MEIO_X ? C : A;
+      const faixa = y < ASSENTO_DESENHO_Y0 || y >= ASSENTO_DESENHO_Y1;
+      const P = deitado ? (faixa ? B : C) : x >= ASSENTO_MEIO_X ? C : A;
       if (ladoDoAssento(x + 0.5, y + 0.5)) {
-        pinta(i, B, sombraEscuro(l));
+        pinta(i, deitado ? C : B, sombraEscuro(l));
         continue;
       }
       let detalhe = false;

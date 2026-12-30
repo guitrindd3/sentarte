@@ -6,7 +6,7 @@ import { CompartilharPassaporte } from "@/components/compartilhar-passaporte";
 import { WeavePattern } from "@/components/weave-pattern";
 import { getContent } from "@/lib/content-store";
 import { fotosDaProducao } from "@/lib/fotos-producao";
-import { FIOS } from "@/lib/palette";
+import { nomeDoFio } from "@/lib/palette";
 import { acharProduto, caminhoDoModelo, slugDoModelo } from "@/lib/produtos";
 import {
   codigoDoPassaporte,
@@ -33,7 +33,6 @@ export async function generateMetadata({ params }: PageProps<"/p/[codigo]">): Pr
 
 const dia = (iso: string) => new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 const diaMs = (ms: number) => new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }).format(new Date(ms));
-const nomeDaCor = (c: string) => FIOS.find((f) => f.cor.toLowerCase() === c.toLowerCase())?.nome;
 const num = (v: number) => v.toLocaleString("pt-BR");
 
 export default async function PassaportePage({ params }: PageProps<"/p/[codigo]">) {
@@ -108,7 +107,7 @@ export default async function PassaportePage({ params }: PageProps<"/p/[codigo]"
                 {[p.corA, p.corB].filter((c): c is string => Boolean(c)).map((c, i) => (
                   <span key={i} className="inline-flex items-center gap-2">
                     <span className="h-6 w-6 rounded-full border border-line" style={{ background: c }} aria-hidden />
-                    {nomeDaCor(c) ?? (i === 0 ? "Fio principal" : "Fio do detalhe")}
+                    {nomeDoFio(c) ?? (i === 0 ? "Fio principal" : "Fio do detalhe")}
                   </span>
                 ))}
               </div>

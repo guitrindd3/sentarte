@@ -31,10 +31,10 @@ export const metadata: Metadata = pageMetadata({
 
 // Same order as the "ideias" blocks in lib/textos-paginas.ts.
 const EXEMPLOS = [
-  "f=coracao&a=F3F1EC&b=7A2E3A&e=0.45&fx=0.5&fy=0.22&n=ANA+%26+LEO&nx=0.5&ny=0.72&t=0.85&ts=b",
-  "f=lisa&a=F3F1EC&b=C99A2E&n=MADRINHA&nx=0.5&ny=0.5&ts=b",
-  "f=moldura&a=F3F1EC&b=1B2A4A&n=SUA+MARCA&nx=0.5&ny=0.5",
-  "f=coroa&a=F6C6D8&b=7A2E3A&e=0.45&fx=0.5&fy=0.22&n=15+ANOS&nx=0.5&ny=0.72&ts=b",
+  "f=coracao&a=F3F1EC&b=7E3E42&e=0.45&fx=0.5&fy=0.22&n=ANA+%26+LEO&nx=0.5&ny=0.72&t=0.85&ts=b",
+  "f=lisa&a=F3F1EC&b=DFAA02&n=MADRINHA&nx=0.5&ny=0.5&ts=b",
+  "f=moldura&a=F3F1EC&b=1E2567&n=SUA+MARCA&nx=0.5&ny=0.5",
+  "f=coroa&a=FD6AAB&b=7E3E42&e=0.45&fx=0.5&fy=0.22&n=15+ANOS&nx=0.5&ny=0.72&ts=b",
 ];
 
 export default async function EventosPage() {

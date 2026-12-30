@@ -7,7 +7,7 @@ import { PublicarTrama } from "@/components/publicar-trama";
 import { desenharMiniatura, IMG_H, IMG_W, pintarCadeira, posicaoNoEncosto, type Forma, type NomePosicao } from "@/lib/chair-render";
 import { formatBRL, PARCELAS_MAX, precoCadeira, precoPix, rotuloTassel, TASSEL_PRECO, TIPOS_CADEIRA, type TipoCadeira } from "@/lib/offer";
 import { MEDIDAS_CADEIRAS } from "@/lib/medidas";
-import { FAMILIAS, FIOS, type Fio } from "@/lib/palette";
+import { FAMILIAS, FIOS, fioMaisProximo, type Fio } from "@/lib/palette";
 import { CATEGORIAS, type Categoria } from "@/lib/formas-categorias";
 import { semAcento } from "@/lib/formas-lista";
 import { formasDoSite, PREFIXO_NOVA, TODAS_AS_FORMAS, type TramasDoPainel } from "@/lib/tramas-painel";
@@ -18,6 +18,7 @@ import { SITE_URL } from "@/lib/nav";
 import { rastrear } from "@/lib/rastro";
 import { whatsappUrl } from "@/lib/urls";
 import { OpcaoBraco } from "@/components/opcao-braco";
+import { EscolhaSentidoCores, type SentidoCores } from "@/components/sentido-cores";
 
 // Step-by-step "Monte a sua trama" builder (2026-09-29). Instead of a drawn
 // illustration it starts from the real empty chair frame of the user's
@@ -133,8 +134,13 @@ export function ChairBuilder({
   const [fioB, setFioB] = useState<Fio>(FIOS[1]);
   // Optional third color: splits the main (vertical) thread down the middle.
   const [tresCores, setTresCores] = useState(false);
-  const [fioC, setFioC] = useState<Fio>(FIOS.find((f) => f.nome === "Mostarda") ?? FIOS[2]);
+  const [fioC, setFioC] = useState<Fio>(FIOS.find((f) => f.nome === "Gema") ?? FIOS[2]);
   const corC = tresCores ? fioC.cor : undefined;
+  // Which thread carries the two main colors. Only the admin builder offers the
+  // choice; the shop keeps "horizontal" when a link brings it (user 2026-12-30).
+  const [sentido, setSentido] = useState<SentidoCores>("vertical");
+  const deitado = tresCores && sentido === "horizontal";
+  const sentidoCores = deitado ? ("horizontal" as const) : undefined;
   const tasselCor = tassel === "c" && !tresCores ? "a" : tassel;
   const tasselOpcoes = tasselCor
     ? { tassel: tasselCor, ...(tasselQtd === 1 ? { tasselQtd: 1 as const, tasselLado } : {}) }
@@ -159,8 +165,8 @@ export function ChairBuilder({
     if (painel) return;
     const aplicar = (q: URLSearchParams) => {
       const op = decodificarCadeira(q);
-      const fio = (cor: string): Fio =>
-        FIOS.find((f) => f.cor.toLowerCase() === cor.toLowerCase()) ?? { nome: `Cor personalizada (${cor.toUpperCase()})`, cor };
+      // a design made with the old palette opens in the closest real thread
+      const fio = fioMaisProximo;
       // a drawn shape comes back as its grid: find it among the admin's shapes
       const desenhada = (g?: string) => (g ? (formasVisiveis.find((x) => x.grade === g)?.valor as Forma | undefined) : undefined) ?? "lisa";
       const formaLink = op.forma === "foto" ? desenhada(op.foto) : op.forma;
@@ -175,6 +181,7 @@ export function ChairBuilder({
       setFioA(fio(op.corA));
       setFioB(fio(op.corB));
       setTresCores(Boolean(op.corC));
+      setSentido(op.sentidoCores ?? "vertical");
       if (op.corC) setFioC(fio(op.corC));
       setNome(op.nome);
       setPosicao(op.posicao);
@@ -247,12 +254,12 @@ export function ChairBuilder({
   const gradeAssento = gradeDa(formaAssento);
   const formaDesenho: Forma = gradeEncosto ? "foto" : forma;
   const formaAssentoDesenho: Forma = gradeAssento ? "foto" : formaAssento;
-  const opcoes = { tipo: tipo === "normal" ? undefined : tipo, forma: formaDesenho, formaAssento: formaAssentoDesenho, corA: fioA.cor, corB: fioB.cor, corC, nome: nomeEncosto, nomeAssento, tamanhoNomeAssento, escalaAssento, posicao, tamanhoNome, escalaForma, posForma, foto: gradeEncosto, fotoAssento: gradeAssento, bracoMadeira: bracoMadeira || undefined, ...tasselOpcoes };
+  const opcoes = { tipo: tipo === "normal" ? undefined : tipo, forma: formaDesenho, formaAssento: formaAssentoDesenho, corA: fioA.cor, corB: fioB.cor, corC, sentidoCores, nome: nomeEncosto, nomeAssento, tamanhoNomeAssento, escalaAssento, posicao, tamanhoNome, escalaForma, posForma, foto: gradeEncosto, fotoAssento: gradeAssento, bracoMadeira: bracoMadeira || undefined, ...tasselOpcoes };
 
   // Main preview.
   useEffect(() => {
     if (!foto || passo === 0) return;
-    desenhar(canvasRef.current, foto, { forma: formaDesenho, formaAssento: formaAssentoDesenho, corA: fioA.cor, corB: fioB.cor, corC, nome: nomeEncosto, nomeAssento, tamanhoNomeAssento, escalaAssento, posicao, tamanhoNome, escalaForma, posForma, foto: gradeEncosto, fotoAssento: gradeAssento, bracoMadeira, tassel: tasselCor ?? undefined, tasselQtd, tasselLado }, {
+    desenhar(canvasRef.current, foto, { forma: formaDesenho, formaAssento: formaAssentoDesenho, corA: fioA.cor, corB: fioB.cor, corC, sentidoCores, nome: nomeEncosto, nomeAssento, tamanhoNomeAssento, escalaAssento, posicao, tamanhoNome, escalaForma, posForma, foto: gradeEncosto, fotoAssento: gradeAssento, bracoMadeira, tassel: tasselCor ?? undefined, tasselQtd, tasselLado }, {
       y0: CORTE_Y0,
       h: CORTE_H,
     });
@@ -262,7 +269,7 @@ export function ChairBuilder({
       ctx?.clearRect(0, 0, mini.width, mini.height);
       ctx?.drawImage(canvasRef.current, 0, 0, mini.width, mini.height);
     }
-  }, [foto, passo, formaDesenho, formaAssentoDesenho, fioA, fioB, corC, nomeEncosto, nomeAssento, tamanhoNomeAssento, escalaAssento, posicao, tamanhoNome, escalaForma, posForma, gradeEncosto, gradeAssento, bracoMadeira, tasselCor, tasselQtd, tasselLado]);
+  }, [foto, passo, formaDesenho, formaAssentoDesenho, fioA, fioB, corC, sentidoCores, nomeEncosto, nomeAssento, tamanhoNomeAssento, escalaAssento, posicao, tamanhoNome, escalaForma, posForma, gradeEncosto, gradeAssento, bracoMadeira, tasselCor, tasselQtd, tasselLado]);
 
   // Shape thumbnails: flat and straight (just the figure), in the chosen
   // colors — the photo's perspective made them look slanted.
@@ -403,7 +410,7 @@ export function ChairBuilder({
     `Tipo: ${tipoRotulo}${bracoMadeira ? ", com braço de madeira" : ""}`,
     ...(tasselCor ? [`Enfeite: ${tasselTexto} no encosto`] : []),
     `Encosto: ${formaRotulo}${escalaForma < 0.97 ? ` (tamanho ${Math.round(escalaForma * 100)}%)` : ""}`,
-    tresCores ? `Cor principal: ${fioA.nome} (metade esquerda) e ${fioC.nome} (metade direita)` : `Cor principal: ${fioA.nome}`,
+    tresCores ? `Cor principal: ${fioA.nome} (${deitado ? "em cima, fio deitado" : "metade esquerda"}) e ${fioC.nome} (${deitado ? "embaixo, fio deitado" : "metade direita"})` : `Cor principal: ${fioA.nome}`,
     `Cor dos detalhes: ${fioB.nome}`,
     `Assento: ${
       nomeNoAssento && temNome
@@ -896,30 +903,39 @@ export function ChairBuilder({
             <div className="space-y-7">
               <div>
                 <p className="font-serif text-2xl font-medium tracking-tight text-ink">Escolha as cores</p>
-                <p className="mt-1 text-sm text-ink-soft">A cor principal cobre quase toda a cadeira; a dos detalhes faz o desenho, as laterais e as faixas do assento.</p>
+                <p className="mt-1 text-sm text-ink-soft">{deitado
+                    ? "O fio deitado cobre quase toda a cadeira, com uma cor em cima e outra embaixo (e no assento). O fio em pé faz o desenho e as faixas das pontas."
+                    : "A cor principal cobre quase toda a cadeira; a dos detalhes faz o desenho, as laterais e as faixas do assento."}
+                </p>
               </div>
               <label className="flex cursor-pointer items-center justify-between gap-4 border border-line bg-canvas px-4 py-3">
                 <span>
                   <span className="block text-sm font-medium text-ink">Usar 3 cores</span>
-                  <span className="block text-xs text-ink-soft">Divide a cor principal ao meio: uma cor em cada metade.</span>
+                  <span className="block text-xs text-ink-soft">{painel ? "Duas cores principais: lado a lado ou uma em cima da outra." : "Divide a cor principal ao meio: uma cor em cada metade."}
+                  </span>
                 </span>
                 <input
                   type="checkbox"
                   checked={tresCores}
-                  onChange={(e) => setTresCores(e.target.checked)}
+                  onChange={(e) => {
+                    setTresCores(e.target.checked);
+                    if (!e.target.checked) setSentido("vertical");
+                  }}
                   className="h-5 w-5 shrink-0 accent-verde"
                 />
               </label>
+              {painel && tresCores ? (
+                <EscolhaSentidoCores valor={sentido} onChange={setSentido} a={fioA.cor} b={fioB.cor} c={fioC.cor} />
+              ) : null}
               {[
-                { rotulo: tresCores ? "Cor principal (metade esquerda)" : "Cor principal", fio: fioA, set: setFioA },
-                ...(tresCores ? [{ rotulo: "Cor principal (metade direita)", fio: fioC, set: setFioC }] : []),
-                { rotulo: "Cor dos detalhes", fio: fioB, set: setFioB },
+                { rotulo: deitado ? "Cor principal de cima" : tresCores ? "Cor principal (metade esquerda)" : "Cor principal", fio: fioA, set: setFioA },
+                ...(tresCores ? [{ rotulo: deitado ? "Cor principal de baixo e do assento" : "Cor principal (metade direita)", fio: fioC, set: setFioC }] : []),
+                { rotulo: deitado ? "Cor do desenho (fio em pé)" : "Cor dos detalhes", fio: fioB, set: setFioB },
               ].map(({ rotulo, fio, set }) => {
-                const personalizada = !FIOS.some((f) => f.cor === fio.cor);
                 return (
                   <fieldset key={rotulo}>
                     <legend className="text-sm text-ink">
-                      {rotulo}: <span className="text-ink-soft">{fio.nome}</span>
+                      {rotulo}: <span className="text-ink-soft">{fio.nome}{painel ? ` (${fio.codigo})` : ""}</span>
                     </legend>
                     <div className="mt-3 space-y-2.5">
                       {FAMILIAS.map((familia) => (
@@ -930,7 +946,7 @@ export function ChairBuilder({
                               key={f.nome}
                               type="button"
                               aria-label={f.nome}
-                              title={f.nome}
+                              title={painel ? `${f.nome} (${f.codigo})` : f.nome}
                               aria-pressed={fio.cor === f.cor}
                               onClick={() => set(f)}
                               className={`h-7 w-7 rounded-full transition-shadow ${
@@ -943,17 +959,6 @@ export function ChairBuilder({
                           ))}
                         </div>
                       ))}
-                      <label className="flex flex-wrap items-center gap-2 pt-1">
-                        <span className="w-full text-[0.7rem] text-ink-soft sm:w-24 sm:shrink-0">Outra cor</span>
-                        <input
-                          type="color"
-                          value={fio.cor}
-                          onChange={(e) => set({ nome: `Cor personalizada (${e.target.value.toUpperCase()})`, cor: e.target.value })}
-                          className={`h-8 w-12 cursor-pointer border bg-paper p-0.5 ${personalizada ? "border-ink" : "border-line"}`}
-                          aria-label={`${rotulo}: escolher qualquer cor`}
-                        />
-                        <span className="text-xs text-ink-soft">qualquer cor (a gente confirma se tem o fio)</span>
-                      </label>
                     </div>
                   </fieldset>
                 );
@@ -1029,7 +1034,7 @@ export function ChairBuilder({
                 {[
                   ["Tipo", tipoRotulo],
                   ["Encosto", formaRotulo],
-                  ["Cor principal", tresCores ? `${fioA.nome} e ${fioC.nome}` : fioA.nome],
+                  ["Cor principal", tresCores ? `${fioA.nome} ${deitado ? "em cima, " : "e "}${fioC.nome}${deitado ? " embaixo" : ""}` : fioA.nome],
                   ["Cor dos detalhes", fioB.nome],
                   [
                     "Assento",

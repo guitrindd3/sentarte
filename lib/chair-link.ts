@@ -30,7 +30,10 @@ export function codificarCadeira(op: Opcoes): string {
   if (op.forma === "foto" && op.foto) p.set("fd", op.foto);
   p.set("a", op.corA.replace("#", ""));
   p.set("b", op.corB.replace("#", ""));
-  if (op.corC) p.set("c", op.corC.replace("#", ""));
+  if (op.corC) {
+    p.set("c", op.corC.replace("#", ""));
+    if (op.sentidoCores === "horizontal") p.set("s", "h");
+  }
   if (op.formaAssento && op.formaAssento !== "lisa") p.set("fa", op.formaAssento);
   // a seat shape drawn in the admin travels as its grid
   if (op.formaAssento === "foto" && op.fotoAssento) p.set("fda", op.fotoAssento);
@@ -72,6 +75,7 @@ export function decodificarCadeira(q: URLSearchParams): Opcoes {
     corA: cor("a", "#1C1C1E"),
     corB: cor("b", "#F3F1EC"),
     corC: q.get("c") && HEX.test(q.get("c")!) ? `#${q.get("c")}` : undefined,
+    ...(q.get("s") === "h" && HEX.test(q.get("c") ?? "") ? { sentidoCores: "horizontal" as const } : {}),
     formaAssento: (/^[a-z-]{2,24}$/.test(formaAssento) ? formaAssento : "lisa") as Forma,
     nome: (q.get("n") ?? "").slice(0, 64),
     nomeAssento: (q.get("na") ?? "").slice(0, 48),
