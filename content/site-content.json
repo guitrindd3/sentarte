@@ -542,10 +542,15 @@
           "id": "1dbca964-f588-4fde-a49f-165359fa8cd1",
           "nome": "Mengão",
           "descricao": "",
-          "corA": "#15564C",
-          "corB": "#BD502E",
+          "corA": "#15564c",
+          "corB": "#bd502e",
           "criadoEm": "2026-12-30T16:47:08.295Z",
-          "grupo": "times"
+          "grupo": "times",
+          "imagemUrl": "/catalogo/3862c33d-415a-4ddd-a6d4-2da8189fc729.jpg",
+          "fotosExtras": [
+            "/catalogo/f29d8a22-872f-4b56-8e62-c37ed7d1831f.jpg",
+            "/catalogo/913e15c4-2b69-4513-999f-4bf473a54f24.jpg"
+          ]
         }
       ]
     },
